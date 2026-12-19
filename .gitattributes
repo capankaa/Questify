@@ -1,1 +1,2 @@
-.agents/** linguist-vendored
+.agents/** linguist-vendored linguist-detectable=false
+.agents/**/* linguist-vendored linguist-detectable=false
