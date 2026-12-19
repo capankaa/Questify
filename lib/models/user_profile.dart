@@ -17,11 +17,17 @@ enum CareerProfession {
     tagline: 'Olah data mentah menjadi insight & keputusan bisnis',
     badgeLabel: 'DATA',
   ),
-  digitalMarketer(
-    id: 'digital_marketer',
-    title: 'Digital Marketer',
-    tagline: 'Rancang kampanye, copywriting, dan optimasi funnel',
-    badgeLabel: 'MKT',
+  cybersecurity(
+    id: 'cybersecurity',
+    title: 'Cybersecurity',
+    tagline: 'Lindungi sistem, jaringan & data dari ancaman siber',
+    badgeLabel: 'SEC',
+  ),
+  qaEngineer(
+    id: 'qa_engineer',
+    title: 'QA Engineer',
+    tagline: 'Uji kualitas, buru bug & bangun automated testing',
+    badgeLabel: 'QA',
   );
 
   final String id;
@@ -45,19 +51,28 @@ enum CareerProfession {
 }
 
 class UserProfile {
+  static const int starterCharacterId = 3; // Elf — karakter awal gratis
+  static const int starterCoins = 50;
+
   final String email;
   final String password;
   final String name;
   final CareerProfession profession;
-  final int characterId; // 0..3
+  final int characterId; // 0..5
+  final int coins;
+  final List<int> unlockedCharacterIds;
 
   const UserProfile({
     this.email = '',
     this.password = '',
     required this.name,
     required this.profession,
-    required this.characterId,
+    this.characterId = starterCharacterId,
+    this.coins = starterCoins,
+    this.unlockedCharacterIds = const [starterCharacterId],
   });
+
+  bool isCharacterUnlocked(int id) => unlockedCharacterIds.contains(id);
 
   UserProfile copyWith({
     String? email,
@@ -65,6 +80,8 @@ class UserProfile {
     String? name,
     CareerProfession? profession,
     int? characterId,
+    int? coins,
+    List<int>? unlockedCharacterIds,
   }) {
     return UserProfile(
       email: email ?? this.email,
@@ -72,6 +89,8 @@ class UserProfile {
       name: name ?? this.name,
       profession: profession ?? this.profession,
       characterId: characterId ?? this.characterId,
+      coins: coins ?? this.coins,
+      unlockedCharacterIds: unlockedCharacterIds ?? this.unlockedCharacterIds,
     );
   }
 
@@ -81,15 +100,32 @@ class UserProfile {
     'name': name,
     'professionId': profession.id,
     'characterId': characterId,
+    'coins': coins,
+    'unlockedCharacterIds': unlockedCharacterIds,
   };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
+    final rawUnlocked = json['unlockedCharacterIds'];
+    final unlocked = rawUnlocked is List
+        ? rawUnlocked.whereType<int>().toSet().toList()
+        : <int>[starterCharacterId];
+    if (!unlocked.contains(starterCharacterId)) {
+      unlocked.add(starterCharacterId);
+    }
+
+    final savedChar = json['characterId'] as int? ?? starterCharacterId;
+    if (!unlocked.contains(savedChar)) {
+      unlocked.add(savedChar);
+    }
+
     return UserProfile(
       email: json['email'] as String? ?? '',
       password: json['password'] as String? ?? '',
       name: json['name'] as String? ?? 'Mahasiswa Pejuang',
       profession: CareerProfession.fromId(json['professionId'] as String?),
-      characterId: json['characterId'] as int? ?? 0,
+      characterId: savedChar,
+      coins: json['coins'] as int? ?? starterCoins,
+      unlockedCharacterIds: unlocked,
     );
   }
 }

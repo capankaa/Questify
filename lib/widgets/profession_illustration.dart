@@ -31,10 +31,15 @@ class ProfessionIllustration extends StatelessWidget {
         const Color(0xFFD97706),
         Icons.insights_rounded,
       ),
-      CareerProfession.digitalMarketer => (
-        const Color(0xFFFCE7F3),
-        const Color(0xFFDB2777),
-        Icons.campaign_rounded,
+      CareerProfession.cybersecurity => (
+        AppColors.redSoft,
+        AppColors.redText,
+        Icons.security_rounded,
+      ),
+      CareerProfession.qaEngineer => (
+        AppColors.aquaSoft,
+        const Color(0xFF0E7490),
+        Icons.bug_report_rounded,
       ),
     };
 

@@ -6,6 +6,7 @@ import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/illustrated_character.dart';
 import '../widgets/profession_illustration.dart';
+import '../widgets/questify_button.dart';
 import 'home_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -26,9 +27,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final StorageService _storage = StorageService();
   final TextEditingController _nameController = TextEditingController();
 
-  int _step = 0; // 0 = Pilih Profesi, 1 = Buat Akun & Karakter
+  int _step = 0; // 0 = Pilih Profesi, 1 = Buat Profil & Karakter
   CareerProfession _selectedProfession = CareerProfession.uiux;
-  int _selectedCharacterId = 0;
+  int _selectedCharacterId = UserProfile.starterCharacterId;
   String? _nameError;
   bool _isSaving = false;
 
@@ -51,7 +52,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       password: widget.password,
       name: name,
       profession: _selectedProfession,
-      characterId: _selectedCharacterId,
+      characterId: UserProfile.starterCharacterId,
+      coins: UserProfile.starterCoins,
+      unlockedCharacterIds: const [UserProfile.starterCharacterId],
     );
     if (widget.email.isNotEmpty) {
       await _storage.registerAccount(profile);
@@ -116,6 +119,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ? _buildProfessionStep()
                     : _buildAccountStep(),
               ),
+            ),
+
+            // Pinned bottom CTA bar — stays fixed across both steps
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                border: const Border(
+                  top: BorderSide(color: AppColors.borderSubtle, width: 1.5),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.violet.withValues(alpha: 0.08),
+                    offset: const Offset(0, -6),
+                    blurRadius: 16,
+                  ),
+                ],
+              ),
+              child: _step == 0
+                  ? QuestifyPrimaryButton(
+                      label: 'Lanjut Pilih Karakter',
+                      icon: Icons.arrow_forward_rounded,
+                      iconAfterLabel: true,
+                      onPressed: () => setState(() => _step = 1),
+                    )
+                  : QuestifyPrimaryButton.start(
+                      label: 'Mulai Petualangan!',
+                      isLoading: _isSaving,
+                      onPressed: _isSaving ? null : _finishOnboarding,
+                    ),
             ),
           ],
         ),
@@ -230,24 +263,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           );
         }),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            onPressed: () => setState(() => _step = 1),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.indigo,
-              padding: const EdgeInsets.symmetric(vertical: 15),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: const Text(
-              'Lanjut Buat Akun & Karakter',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -326,12 +341,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
         const SizedBox(height: 18),
         const Text(
-          'Pilih Karakter Pendamping',
+          'Karakter Awal Kamu',
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary,
           ),
+        ),
+        const SizedBox(height: 3),
+        const Text(
+          'Selesaikan misi untuk dapat koin & buka karakter lain di Toko!',
+          style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 10),
         LayoutBuilder(
@@ -344,53 +364,87 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 crossAxisCount: 2,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
-                childAspectRatio: isNarrow ? 1.05 : 1.32,
+                childAspectRatio: isNarrow ? 1.0 : 1.24,
               ),
               itemCount: InitialData.characterOptions.length,
               itemBuilder: (context, index) {
                 final option = InitialData.characterOptions[index];
-                final isSelected = option.id == _selectedCharacterId;
+                final isStarter = option.id == UserProfile.starterCharacterId;
                 return GestureDetector(
-                  onTap: () => setState(() => _selectedCharacterId = option.id),
+                  onTap: () {
+                    if (isStarter) {
+                      setState(() => _selectedCharacterId = option.id);
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            '${option.name} bisa dibuka di Toko dengan ${option.price} koin!',
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
+                  },
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.indigoSoft : AppColors.card,
+                      color: isStarter ? AppColors.indigoSoft : AppColors.card,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: isSelected ? AppColors.indigo : AppColors.border,
-                        width: isSelected ? 2 : 1,
+                        color: isStarter ? AppColors.indigo : AppColors.border,
+                        width: isStarter ? 2 : 1,
                       ),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Stack(
+                      alignment: Alignment.center,
                       children: [
-                        IllustratedCharacter(
-                          characterId: option.id,
-                          level: 1,
-                          size: isNarrow ? 42 : 48,
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Opacity(
+                              opacity: isStarter ? 1.0 : 0.45,
+                              child: IllustratedCharacter(
+                                characterId: option.id,
+                                level: 1,
+                                size: isNarrow ? 42 : 48,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              option.name,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: isStarter
+                                    ? AppColors.indigo
+                                    : AppColors.textMuted,
+                              ),
+                            ),
+                            Text(
+                              isStarter ? 'Gratis (Awal)' : '🪙 ${option.price}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: isStarter
+                                    ? AppColors.greenText
+                                    : AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 5),
-                        Text(
-                          option.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: isSelected
-                                ? AppColors.indigo
-                                : AppColors.textPrimary,
+                        if (!isStarter)
+                          const Positioned(
+                            top: 0,
+                            right: 0,
+                            child: Icon(
+                              Icons.lock_rounded,
+                              size: 16,
+                              color: AppColors.textMuted,
+                            ),
                           ),
-                        ),
-                        Text(
-                          option.trait,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -398,33 +452,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               },
             );
           },
-        ),
-        const SizedBox(height: 22),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            onPressed: _isSaving ? null : _finishOnboarding,
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF16A34A),
-              padding: const EdgeInsets.symmetric(vertical: 15),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: _isSaving
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Text(
-                    'Mulai Petualangan Karier!',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                  ),
-          ),
         ),
       ],
     );

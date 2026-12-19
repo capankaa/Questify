@@ -152,7 +152,7 @@ class PortfolioTab extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: () => _copyText(
                       context,
-                      'https://levelupkarier.app/u/${profile.name.toLowerCase().replaceAll(' ', '-')}',
+                      'https://questify.app/u/${profile.name.toLowerCase().replaceAll(' ', '-')}',
                       'Link portofolio berhasil disalin ke clipboard!',
                     ),
                     icon: const Icon(Icons.link_rounded, size: 18),

@@ -41,10 +41,16 @@ class _ProfessionMapConfig {
           biomeOrder: [2, 0, 1, 3, 4],
           nodeShape: _NodeShape.shield,
         );
-      case CareerProfession.digitalMarketer:
+      case CareerProfession.cybersecurity:
         return const _ProfessionMapConfig(
           xOffsets: [-0.50, -0.14, 0.48, 0.14, 0.0],
           biomeOrder: [3, 2, 1, 0, 4],
+          nodeShape: _NodeShape.shield,
+        );
+      case CareerProfession.qaEngineer:
+        return const _ProfessionMapConfig(
+          xOffsets: [0.46, -0.34, 0.36, -0.44, 0.0],
+          biomeOrder: [2, 3, 0, 1, 4],
           nodeShape: _NodeShape.circle,
         );
     }

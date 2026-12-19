@@ -1,9 +1,10 @@
 import '../models/mission.dart';
 import '../models/postmortem_item.dart';
 import '../models/user_profile.dart';
+import 'professions/cybersecurity_missions.dart';
 import 'professions/data_analyst_missions.dart';
-import 'professions/digital_marketer_missions.dart';
 import 'professions/programmer_missions.dart';
+import 'professions/qa_engineer_missions.dart';
 import 'professions/uiux_missions.dart';
 
 class LevelInfo {
@@ -22,11 +23,15 @@ class CharacterOption {
   final int id;
   final String name;
   final String trait;
+  final int price;
+  final bool isStarter;
 
   const CharacterOption({
     required this.id,
     required this.name,
     required this.trait,
+    this.price = 0,
+    this.isStarter = false,
   });
 }
 
@@ -35,10 +40,28 @@ class InitialData {
   static const String careerPath = 'UI/UX Designer';
 
   static const List<CharacterOption> characterOptions = [
-    CharacterOption(id: 0, name: 'Rexi', trait: 'Dino Penjelajah'),
-    CharacterOption(id: 1, name: 'Foxy', trait: 'Rubah Kreatif'),
-    CharacterOption(id: 2, name: 'Owly', trait: 'Burung Hantu Strategis'),
-    CharacterOption(id: 3, name: 'Mochi', trait: 'Kucing Pembelajar'),
+    CharacterOption(
+      id: 3,
+      name: 'Elf',
+      trait: 'Petualang Awal',
+      price: 0,
+      isStarter: true,
+    ),
+    CharacterOption(id: 0, name: 'Knight', trait: 'Ksatria Kode', price: 120),
+    CharacterOption(
+      id: 4,
+      name: 'Paladin',
+      trait: 'Ksatria Tangguh',
+      price: 180,
+    ),
+    CharacterOption(
+      id: 5,
+      name: 'Captain',
+      trait: 'Kapten Peluang',
+      price: 240,
+    ),
+    CharacterOption(id: 1, name: 'Wizard', trait: 'Penyihir Ide', price: 300),
+    CharacterOption(id: 2, name: 'Ninja', trait: 'Ninja Strategi', price: 360),
   ];
 
   static const List<String> postmortemStages = [
@@ -91,8 +114,10 @@ class InitialData {
         return buildProgrammerMissions();
       case CareerProfession.dataAnalyst:
         return buildDataAnalystMissions();
-      case CareerProfession.digitalMarketer:
-        return buildDigitalMarketerMissions();
+      case CareerProfession.cybersecurity:
+        return buildCybersecurityMissions();
+      case CareerProfession.qaEngineer:
+        return buildQaEngineerMissions();
     }
   }
 

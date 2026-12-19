@@ -14,6 +14,7 @@ class MissionsTab extends StatelessWidget {
   final Future<void> Function(Mission mission) onCompleteLearningMission;
   final Future<void> Function() onResetProgress;
   final VoidCallback onEditProfile;
+  final VoidCallback onOpenStore;
 
   const MissionsTab({
     super.key,
@@ -22,6 +23,7 @@ class MissionsTab extends StatelessWidget {
     required this.onCompleteLearningMission,
     required this.onResetProgress,
     required this.onEditProfile,
+    required this.onOpenStore,
   });
 
   Future<void> _openMissionDetail(
@@ -84,51 +86,68 @@ class MissionsTab extends StatelessWidget {
     final completedCount = missions
         .where((m) => m.status == MissionStatus.completed)
         .length;
-    final totalXp = missions
-        .where((m) => m.status == MissionStatus.completed)
-        .fold<int>(0, (sum, m) => sum + m.xpReward);
     final levelInfo = InitialData.getLevelInfo(completedCount);
     final progress = missions.isEmpty ? 0.0 : completedCount / missions.length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
+        bottom: false,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 104),
           children: [
-            // Duolingo-style Top Game HUD Bar (responsive across 320dp–480dp+)
+            // Game-style Top HUD Bar: Avatar • Progress • Coins (+) • Reset
             Row(
               children: [
-                GestureDetector(
-                  onTap: onEditProfile,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.card,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IllustratedCharacter(
-                          characterId: profile.characterId,
-                          level: levelInfo.level,
-                          size: 22,
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: onEditProfile,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF6941E2), Color(0xFF366BE5)],
                         ),
-                        const SizedBox(width: 5),
-                        Text(
-                          profile.profession.badgeLabel,
-                          style: AppTheme.spaceGrotesk(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.indigo,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: Colors.white, width: 2),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0xFF3A1E9B),
+                            offset: Offset(0, 3),
+                            blurRadius: 0,
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: IllustratedCharacter(
+                              characterId: profile.characterId,
+                              level: levelInfo.level,
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            profile.profession.badgeLabel,
+                            style: AppTheme.spaceGrotesk(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -141,14 +160,67 @@ class MissionsTab extends StatelessWidget {
                     runSpacing: 4,
                     children: [
                       _HudPill(
-                        icon: Icons.local_fire_department_rounded,
-                        iconColor: const Color(0xFFF97316),
+                        icon: Icons.star_rounded,
+                        iconColor: const Color(0xFFF59E0B),
                         label: '$completedCount/${missions.length}',
                       ),
-                      _HudPill(
-                        icon: Icons.diamond_rounded,
-                        iconColor: const Color(0xFF0EA5E9),
-                        label: '$totalXp XP',
+                      MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          onTap: onOpenStore,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(7, 4, 4, 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF4C2BBF),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: Colors.white, width: 2),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0xFF2D1678),
+                                  offset: Offset(0, 3),
+                                  blurRadius: 0,
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.monetization_on_rounded,
+                                  size: 16,
+                                  color: Color(0xFFFDE047),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${profile.coins}',
+                                  style: AppTheme.spaceGrotesk(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Container(
+                                  width: 18,
+                                  height: 18,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF22C55E),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.add_rounded,
+                                    size: 12,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),

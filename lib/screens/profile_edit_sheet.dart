@@ -120,9 +120,25 @@ class _ProfileEditSheetState extends State<ProfileEditSheet> {
                 separatorBuilder: (_, _) => const SizedBox(width: 10),
                 itemBuilder: (context, index) {
                   final opt = InitialData.characterOptions[index];
+                  final isUnlocked = widget.currentProfile.isCharacterUnlocked(
+                    opt.id,
+                  );
                   final isSelected = opt.id == _selectedCharacterId;
                   return GestureDetector(
-                    onTap: () => setState(() => _selectedCharacterId = opt.id),
+                    onTap: () {
+                      if (!isUnlocked) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Buka ${opt.name} di Toko seharga ${opt.price} koin dulu ya!',
+                            ),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                        return;
+                      }
+                      setState(() => _selectedCharacterId = opt.id);
+                    },
                     child: Container(
                       width: 82,
                       padding: const EdgeInsets.all(8),
@@ -138,26 +154,46 @@ class _ProfileEditSheetState extends State<ProfileEditSheet> {
                           width: isSelected ? 2 : 1,
                         ),
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      child: Stack(
+                        alignment: Alignment.center,
                         children: [
-                          IllustratedCharacter(
-                            characterId: opt.id,
-                            level: 2,
-                            size: 46,
+                          Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Opacity(
+                                opacity: isUnlocked ? 1.0 : 0.4,
+                                child: IllustratedCharacter(
+                                  characterId: opt.id,
+                                  level: 2,
+                                  size: 46,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                opt.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isSelected
+                                      ? AppColors.indigo
+                                      : (isUnlocked
+                                            ? AppColors.textPrimary
+                                            : AppColors.textMuted),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            opt.name,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: isSelected
-                                  ? AppColors.indigo
-                                  : AppColors.textPrimary,
+                          if (!isUnlocked)
+                            const Positioned(
+                              top: 0,
+                              right: 0,
+                              child: Icon(
+                                Icons.lock_rounded,
+                                size: 14,
+                                color: AppColors.textMuted,
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ),

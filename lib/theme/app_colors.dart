@@ -2,27 +2,43 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
-  static const Color background = Color(0xFFF3F6FF);
+  // Core Questify Splash Palette
+  static const Color violet = Color(0xFF6941E2);
+  static const Color blue = Color(0xFF366BE5);
+  static const Color aqua = Color(0xFF04D6D3);
+  static const Color aquaSoft = Color(0xFFDFFBF9);
+  static const Color berry = Color(0xFF9F1239);
+
+  static const LinearGradient skyGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [0.0, 0.45, 1.0],
+    colors: [violet, blue, aqua],
+  );
+
+  // Neutral surfaces & crisp sky-tinted borders
+  static const Color background = Color(0xFFF2F7FF);
   static const Color card = Color(0xFFFFFFFF);
-  static const Color border = Color(0xFFC7D2FE);
-  static const Color borderSubtle = Color(0xFFE2E8F0);
+  static const Color border = Color(0xFFC7D8FC);
+  static const Color borderSubtle = Color(0xFFDDE7FA);
 
-  static const Color indigo = Color(0xFF4F46E5);
-  static const Color indigoSoft = Color(0xFFEEF2FF);
-  static const Color indigoDark = Color(0xFF312E81);
+  // Mapped semantic tokens (used across all screens)
+  static const Color indigo = violet;
+  static const Color indigoSoft = Color(0xFFEFEAFF);
+  static const Color indigoDark = Color(0xFF2F1B7A);
 
-  static const Color gold = Color(0xFFF59E0B);
-  static const Color goldSoft = Color(0xFFFEF3C7);
+  static const Color gold = Color(0xFFF5B700);
+  static const Color goldSoft = Color(0xFFFFF7CC);
 
-  static const Color redSoft = Color(0xFFFEE2E2);
-  static const Color redText = Color(0xFFDC2626);
+  static const Color redSoft = Color(0xFFFFE4EC);
+  static const Color redText = Color(0xFFBE123C);
 
   static const Color greenSoft = Color(0xFFDCFCE7);
   static const Color greenText = Color(0xFF16A34A);
 
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF475569);
-  static const Color textMuted = Color(0xFF94A3B8);
+  static const Color textPrimary = Color(0xFF171F3A);
+  static const Color textSecondary = Color(0xFF465375);
+  static const Color textMuted = Color(0xFF8A98B8);
 }
 
 class AppTheme {
@@ -31,8 +47,10 @@ class AppTheme {
     return baseTheme.copyWith(
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.indigo,
-        primary: AppColors.indigo,
+        seedColor: AppColors.violet,
+        primary: AppColors.violet,
+        secondary: AppColors.blue,
+        tertiary: AppColors.aqua,
         surface: AppColors.card,
       ),
       textTheme: baseTheme.textTheme.apply(
@@ -61,13 +79,13 @@ class AppTheme {
           return GoogleFonts.nunito(
             fontSize: 11.5,
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            color: isSelected ? AppColors.indigo : AppColors.textSecondary,
+            color: isSelected ? AppColors.violet : AppColors.textSecondary,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: isSelected ? AppColors.indigo : AppColors.textSecondary,
+            color: isSelected ? AppColors.violet : AppColors.textSecondary,
           );
         }),
       ),
@@ -100,11 +118,11 @@ class AppTheme {
     );
   }
 
-  /// Claymorphic double-shadow card decoration (UI/UX Pro Max)
+  /// Claymorphic double-shadow card decoration synced to Questify sky palette
   static BoxDecoration clayCard({
     Color color = AppColors.card,
     Color borderColor = AppColors.borderSubtle,
-    Color lipColor = const Color(0xFFCBD5E1),
+    Color lipColor = const Color(0xFFC5D5F5),
     double radius = 20,
     double borderWidth = 1.5,
   }) {
@@ -119,7 +137,7 @@ class AppTheme {
           blurRadius: 0,
         ),
         BoxShadow(
-          color: AppColors.indigo.withValues(alpha: 0.06),
+          color: AppColors.violet.withValues(alpha: 0.08),
           offset: const Offset(0, 10),
           blurRadius: 20,
         ),

@@ -128,7 +128,7 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'KarirQuest',
+                'Questify',
                 textAlign: TextAlign.center,
                 style: AppTheme.displayHeading(
                   fontSize: 28,

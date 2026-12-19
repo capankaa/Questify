@@ -2,19 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../data/initial_data.dart';
 import '../models/mission.dart';
-import '../models/postmortem_item.dart';
 import '../models/user_profile.dart';
 import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/level_up_dialog.dart';
 import '../widgets/playful_bottom_nav.dart';
+import 'achievements_tab.dart';
 import 'case_studies_tab.dart';
-import 'evaluation_tab.dart';
 import 'mission_detail_sheet.dart';
 import 'missions_tab.dart';
-import 'onboarding_screen.dart';
-import 'portfolio_tab.dart';
 import 'profile_edit_sheet.dart';
+import 'store_tab.dart';
 
 class HomeScreen extends StatefulWidget {
   final UserProfile initialProfile;
@@ -28,11 +26,10 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final StorageService _storage = StorageService();
 
-  int _currentIndex = 0;
+  int _currentIndex = 1; // Default tab: Misi (hero center tile)
   bool _isLoading = true;
   late UserProfile _profile;
   List<Mission> _missions = [];
-  List<PostmortemItem> _postmortems = [];
 
   @override
   void initState() {
@@ -45,11 +42,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final missions = await _storage.loadMissions(
       profession: _profile.profession,
     );
-    final postmortems = await _storage.loadPostmortems();
     if (!mounted) return;
     setState(() {
       _missions = missions;
-      _postmortems = postmortems;
       _isLoading = false;
     });
   }
@@ -91,7 +86,13 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
+    final coinsEarned = mission.xpReward;
+    final updatedProfile = _profile.copyWith(
+      coins: _profile.coins + coinsEarned,
+    );
+
     await _storage.saveMissions(updated, profession: _profile.profession);
+    await _storage.saveProfile(updatedProfile);
     if (!mounted) return;
 
     final completedCount = updated
@@ -101,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     setState(() {
       _missions = updated;
+      _profile = updatedProfile;
     });
 
     await showDialog<void>(
@@ -115,6 +117,55 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _handleBuyCharacter(CharacterOption option) async {
+    if (_profile.isCharacterUnlocked(option.id)) {
+      await _handleEquipCharacter(option.id);
+      return;
+    }
+
+    if (_profile.coins < option.price) {
+      final shortage = option.price - _profile.coins;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Koin kurang $shortage lagi! Selesaikan misi di peta untuk kumpulkan koin.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final updatedUnlocked = [
+      ..._profile.unlockedCharacterIds,
+      option.id,
+    ];
+    final updatedProfile = _profile.copyWith(
+      coins: _profile.coins - option.price,
+      unlockedCharacterIds: updatedUnlocked,
+      characterId: option.id,
+    );
+
+    await _storage.saveProfile(updatedProfile);
+    if (!mounted) return;
+
+    setState(() => _profile = updatedProfile);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${option.name} berhasil dibeli & langsung dipakai!'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _handleEquipCharacter(int characterId) async {
+    if (!_profile.isCharacterUnlocked(characterId)) return;
+    final updatedProfile = _profile.copyWith(characterId: characterId);
+    await _storage.saveProfile(updatedProfile);
+    if (!mounted) return;
+    setState(() => _profile = updatedProfile);
+  }
+
   Future<void> _handleSubmitCaseStudy(
     Mission mission,
     MissionSubmissionResult result,
@@ -123,6 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final idx = updated.indexWhere((m) => m.id == mission.id);
     if (idx == -1) return;
 
+    final alreadySubmitted = updated[idx].isCaseStudySubmitted;
     updated[idx] = updated[idx].copyWith(
       checkedRequirements: result.checkedRequirements,
       submissionUrl: result.submissionUrl,
@@ -130,17 +182,28 @@ class _HomeScreenState extends State<HomeScreen> {
       completedAt: DateTime.now(),
     );
 
+    final bonusCoins = alreadySubmitted ? 0 : 50;
+    final updatedProfile = bonusCoins > 0
+        ? _profile.copyWith(coins: _profile.coins + bonusCoins)
+        : _profile;
+
     await _storage.saveMissions(updated, profession: _profile.profession);
+    if (bonusCoins > 0) {
+      await _storage.saveProfile(updatedProfile);
+    }
     if (!mounted) return;
 
     setState(() {
       _missions = updated;
+      _profile = updatedProfile;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Studi Kasus "${mission.title}" berhasil dikumpulkan ke Portofolio!',
+          bonusCoins > 0
+              ? 'Studi Kasus "${mission.title}" dikumpulkan! +$bonusCoins koin bonus.'
+              : 'Studi Kasus "${mission.title}" berhasil diperbarui di Portofolio!',
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -161,55 +224,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _handleLogout() async {
-    await _storage.logout();
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const OnboardingScreen()),
-    );
-  }
-
-  Future<void> _handleAddPostmortem(PostmortemItem item) async {
-    final updated = [item, ..._postmortems];
-    await _storage.savePostmortems(updated);
-    if (!mounted) return;
-    setState(() {
-      _postmortems = updated;
-    });
-  }
-
-  Future<void> _handleToggleUpvote(String id) async {
-    final updated = _postmortems.map((item) {
-      if (item.id != id) return item;
-      final nextUpvoted = !item.isUpvoted;
-      return item.copyWith(
-        isUpvoted: nextUpvoted,
-        upvotes: nextUpvoted
-            ? item.upvotes + 1
-            : (item.upvotes - 1).clamp(0, 999999),
-      );
-    }).toList();
-
-    await _storage.savePostmortems(updated);
-    if (!mounted) return;
-    setState(() {
-      _postmortems = updated;
-    });
-  }
-
-  Future<void> _handleToggleBookmark(String id) async {
-    final updated = _postmortems.map((item) {
-      if (item.id != id) return item;
-      return item.copyWith(isBookmarked: !item.isBookmarked);
-    }).toList();
-
-    await _storage.savePostmortems(updated);
-    if (!mounted) return;
-    setState(() {
-      _postmortems = updated;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -219,31 +233,27 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final tabs = [
+      CaseStudiesTab(
+        profile: _profile,
+        missions: _missions,
+        onCompleteMission: _handleSubmitCaseStudy,
+      ),
       MissionsTab(
         profile: _profile,
         missions: _missions,
         onCompleteLearningMission: _handleCompleteLearningMission,
         onResetProgress: _handleResetProgress,
         onEditProfile: _openEditProfile,
+        onOpenStore: () => setState(() => _currentIndex = 3),
       ),
-      CaseStudiesTab(
+      AchievementsTab(
         profile: _profile,
         missions: _missions,
-        onCompleteMission: _handleSubmitCaseStudy,
       ),
-      EvaluationTab(
-        items: _postmortems,
-        onAddPostmortem: _handleAddPostmortem,
-        onToggleUpvote: _handleToggleUpvote,
-        onToggleBookmark: _handleToggleBookmark,
-      ),
-      PortfolioTab(
+      StoreTab(
         profile: _profile,
-        missions: _missions,
-        postmortems: _postmortems,
-        onGoToMissions: () => setState(() => _currentIndex = 0),
-        onEditProfile: _openEditProfile,
-        onLogout: _handleLogout,
+        onBuyCharacter: _handleBuyCharacter,
+        onEquipCharacter: _handleEquipCharacter,
       ),
     ];
 
@@ -256,6 +266,13 @@ class _HomeScreenState extends State<HomeScreen> {
         )
         .length;
 
+    final affordableNewHeroes = InitialData.characterOptions
+        .where(
+          (c) =>
+              !_profile.isCharacterUnlocked(c.id) && _profile.coins >= c.price,
+        )
+        .length;
+
     return Scaffold(
       extendBody: true,
       body: IndexedStack(index: _currentIndex, children: tabs),
@@ -263,30 +280,35 @@ class _HomeScreenState extends State<HomeScreen> {
         currentIndex: _currentIndex,
         onTap: (idx) => setState(() => _currentIndex = idx),
         items: [
+          PlayfulNavItem(
+            icon: Icons.emoji_events_outlined,
+            activeIcon: Icons.emoji_events_rounded,
+            label: 'Challenges',
+            activeColor: AppColors.gold,
+            imageAsset: 'assets/images/nav/nav_challenges.png',
+            badgeCount: pendingCaseStudies,
+          ),
           const PlayfulNavItem(
             icon: Icons.map_outlined,
             activeIcon: Icons.map_rounded,
             label: 'Misi',
-            activeColor: Color(0xFF16A34A),
+            activeColor: AppColors.gold,
+            imageAsset: 'assets/images/nav/nav_misi.png',
+          ),
+          const PlayfulNavItem(
+            icon: Icons.military_tech_outlined,
+            activeIcon: Icons.military_tech_rounded,
+            label: 'Achieve',
+            activeColor: AppColors.gold,
+            imageAsset: 'assets/images/nav/nav_achievement.png',
           ),
           PlayfulNavItem(
-            icon: Icons.assignment_outlined,
-            activeIcon: Icons.assignment_rounded,
-            label: 'Studi Kasus',
-            activeColor: AppColors.indigo,
-            badgeCount: pendingCaseStudies,
-          ),
-          const PlayfulNavItem(
-            icon: Icons.fact_check_outlined,
-            activeIcon: Icons.fact_check_rounded,
-            label: 'Evaluasi',
-            activeColor: Color(0xFFEA580C),
-          ),
-          const PlayfulNavItem(
-            icon: Icons.work_outline_rounded,
-            activeIcon: Icons.work_rounded,
-            label: 'Portofolio',
-            activeColor: Color(0xFFD97706),
+            icon: Icons.storefront_outlined,
+            activeIcon: Icons.storefront_rounded,
+            label: 'Shop',
+            activeColor: AppColors.gold,
+            imageAsset: 'assets/images/nav/nav_shop.png',
+            badgeCount: affordableNewHeroes,
           ),
         ],
       ),

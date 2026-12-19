@@ -23,7 +23,7 @@ class LevelUpKarierApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'KarirQuest',
+      title: 'Questify',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       builder: (context, child) {

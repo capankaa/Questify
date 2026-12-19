@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/storage_service.dart';
-import 'auth_screen.dart';
+import '../theme/app_colors.dart';
 import 'home_screen.dart';
+import 'onboarding_screen.dart';
 
 class _CharacterLayerSpec {
   final String assetPath;
@@ -69,7 +70,7 @@ class _SplashScreenState extends State<SplashScreen>
     _CharacterLayerSpec(
       assetPath: 'assets/images/splash/hero_red_knight.png',
       x: 188.0,
-      y: 330.0,
+      y: 338.0,
       width: 151.0,
       height: 153.6,
       intervalStart: 0.30,
@@ -241,7 +242,7 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
 
     final Widget destination = profile == null
-        ? const AuthScreen()
+        ? const OnboardingScreen()
         : HomeScreen(initialProfile: profile);
 
     Navigator.of(context).pushReplacement(
@@ -367,20 +368,10 @@ class _SplashScreenState extends State<SplashScreen>
           return Stack(
             fit: StackFit.expand,
             children: [
-              // 1. Seamless full-bleed sky gradient
+              // 1. Seamless full-bleed sky gradient using Questify brand palette
               const DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0.0, 0.38, 0.70, 1.0],
-                    colors: [
-                      Color(0xFF5A52E8),
-                      Color(0xFF3E8CEE),
-                      Color(0xFF30C4EC),
-                      Color(0xFF28B8C8),
-                    ],
-                  ),
+                  gradient: AppColors.skyGradient,
                 ),
               ),
               // 2. Twinkling stars spread across the upper sky

@@ -64,6 +64,8 @@ flutter:
   assets:
     - assets/images/
     - assets/images/splash/
+    - assets/images/heroes/
+    - assets/images/nav/
 
 flutter_launcher_icons:
   android: true

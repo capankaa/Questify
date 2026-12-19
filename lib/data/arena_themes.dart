@@ -201,61 +201,119 @@ class ArenaThemes {
     ),
   ];
 
-  static const List<ArenaTheme> _marketingArenas = [
+  static const List<ArenaTheme> _cybersecurityArenas = [
     ArenaTheme(
       index: 0,
-      name: 'Plaza Buyer Persona',
-      subtitle: 'Distrik 1 • Riset Pasar',
-      imageAsset: 'assets/images/map_marketing.jpg',
-      groundColor: Color(0xFFFDF2F8),
-      hillColor: Color(0xFFF472B6),
-      hillDarkColor: Color(0xFFBE185D),
-      accentColor: Color(0xFFDB2777),
-      icon: Icons.groups_rounded,
-    ),
-    ArenaTheme(
-      index: 1,
-      name: 'Menara Copywriting AIDA',
-      subtitle: 'Distrik 2 • Konten Kreatif',
-      imageAsset: 'assets/images/map_marketing.jpg',
-      groundColor: Color(0xFFFDF2F8),
+      name: 'Gerbang Fundamental Keamanan',
+      subtitle: 'Distrik 1 • CIA Triad',
+      imageAsset: 'assets/images/map_programmer.jpg',
+      groundColor: Color(0xFFFFF1F2),
       hillColor: Color(0xFFFB7185),
       hillDarkColor: Color(0xFFBE123C),
       accentColor: Color(0xFFE11D48),
-      icon: Icons.edit_note_rounded,
+      icon: Icons.shield_rounded,
+    ),
+    ArenaTheme(
+      index: 1,
+      name: 'Benteng Jaringan & Firewall',
+      subtitle: 'Distrik 2 • Network Sec',
+      imageAsset: 'assets/images/map_programmer.jpg',
+      groundColor: Color(0xFFFFF1F2),
+      hillColor: Color(0xFFF43F5E),
+      hillDarkColor: Color(0xFF9F1239),
+      accentColor: Color(0xFFBE123C),
+      icon: Icons.lan_rounded,
     ),
     ArenaTheme(
       index: 2,
-      name: 'Jembatan SEO & Kata Kunci',
-      subtitle: 'Distrik 3 • Organik',
-      imageAsset: 'assets/images/map_marketing.jpg',
-      groundColor: Color(0xFFFDF2F8),
-      hillColor: Color(0xFFFB923C),
-      hillDarkColor: Color(0xFFC2410C),
-      accentColor: Color(0xFFEA580C),
-      icon: Icons.search_rounded,
+      name: 'Lab OWASP & Web Security',
+      subtitle: 'Distrik 3 • AppSec',
+      imageAsset: 'assets/images/map_programmer.jpg',
+      groundColor: Color(0xFFFFF1F2),
+      hillColor: Color(0xFF818CF8),
+      hillDarkColor: Color(0xFF4338CA),
+      accentColor: Color(0xFF4F46E5),
+      icon: Icons.security_rounded,
     ),
     ArenaTheme(
       index: 3,
-      name: 'Arena Iklan & ROAS',
-      subtitle: 'Distrik 4 • Paid Ads',
-      imageAsset: 'assets/images/map_marketing.jpg',
-      groundColor: Color(0xFFFDF2F8),
+      name: 'Arena Threat Hunting & SOC',
+      subtitle: 'Distrik 4 • Incident Response',
+      imageAsset: 'assets/images/map_programmer.jpg',
+      groundColor: Color(0xFFFFF1F2),
       hillColor: Color(0xFFC084FC),
       hillDarkColor: Color(0xFF7E22CE),
       accentColor: Color(0xFF9333EA),
-      icon: Icons.campaign_rounded,
+      icon: Icons.radar_rounded,
     ),
     ArenaTheme(
       index: 4,
-      name: 'Puncak Kampanye Global',
-      subtitle: 'Distrik 5 • Deck Final',
-      imageAsset: 'assets/images/map_marketing.jpg',
-      groundColor: Color(0xFFFDF2F8),
+      name: 'Puncak Audit & Pentest Final',
+      subtitle: 'Distrik 5 • Laporan Audit',
+      imageAsset: 'assets/images/map_programmer.jpg',
+      groundColor: Color(0xFFFFF1F2),
       hillColor: Color(0xFFFBBF24),
       hillDarkColor: Color(0xFFB45309),
       accentColor: Color(0xFFD97706),
-      icon: Icons.emoji_events_rounded,
+      icon: Icons.verified_user_rounded,
+    ),
+  ];
+
+  static const List<ArenaTheme> _qaArenas = [
+    ArenaTheme(
+      index: 0,
+      name: 'Posko Dasar Pengujian',
+      subtitle: 'Distrik 1 • STLC & Test Case',
+      imageAsset: 'assets/images/map_data.jpg',
+      groundColor: Color(0xFFECFEFF),
+      hillColor: Color(0xFF22D3EE),
+      hillDarkColor: Color(0xFF0E7490),
+      accentColor: Color(0xFF0891B2),
+      icon: Icons.fact_check_rounded,
+    ),
+    ArenaTheme(
+      index: 1,
+      name: 'Lembah Bug Hunting',
+      subtitle: 'Distrik 2 • Defect Tracking',
+      imageAsset: 'assets/images/map_data.jpg',
+      groundColor: Color(0xFFECFEFF),
+      hillColor: Color(0xFF2DD4BF),
+      hillDarkColor: Color(0xFF0F766E),
+      accentColor: Color(0xFF0D9488),
+      icon: Icons.bug_report_rounded,
+    ),
+    ArenaTheme(
+      index: 2,
+      name: 'Jembatan API & Database Test',
+      subtitle: 'Distrik 3 • Integration',
+      imageAsset: 'assets/images/map_data.jpg',
+      groundColor: Color(0xFFECFEFF),
+      hillColor: Color(0xFF60A5FA),
+      hillDarkColor: Color(0xFF1D4ED8),
+      accentColor: Color(0xFF2563EB),
+      icon: Icons.api_rounded,
+    ),
+    ArenaTheme(
+      index: 3,
+      name: 'Arena Automation Testing',
+      subtitle: 'Distrik 4 • E2E & CI/CD',
+      imageAsset: 'assets/images/map_data.jpg',
+      groundColor: Color(0xFFECFEFF),
+      hillColor: Color(0xFFA78BFA),
+      hillDarkColor: Color(0xFF6D28D9),
+      accentColor: Color(0xFF7C3AED),
+      icon: Icons.smart_toy_rounded,
+    ),
+    ArenaTheme(
+      index: 4,
+      name: 'Puncak Release Readiness',
+      subtitle: 'Distrik 5 • Sign-Off Final',
+      imageAsset: 'assets/images/map_data.jpg',
+      groundColor: Color(0xFFECFEFF),
+      hillColor: Color(0xFFFBBF24),
+      hillDarkColor: Color(0xFFB45309),
+      accentColor: Color(0xFFD97706),
+      icon: Icons.rocket_launch_rounded,
     ),
   ];
 
@@ -270,8 +328,10 @@ class ArenaThemes {
         return _programmerArenas[safeIdx];
       case CareerProfession.dataAnalyst:
         return _dataArenas[safeIdx];
-      case CareerProfession.digitalMarketer:
-        return _marketingArenas[safeIdx];
+      case CareerProfession.cybersecurity:
+        return _cybersecurityArenas[safeIdx];
+      case CareerProfession.qaEngineer:
+        return _qaArenas[safeIdx];
     }
   }
 }

@@ -1,12 +1,13 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
-
-import '../theme/app_colors.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class PlayfulNavItem {
   final IconData icon;
   final IconData activeIcon;
   final String label;
   final Color activeColor;
+  final String? imageAsset;
   final int badgeCount;
 
   const PlayfulNavItem({
@@ -14,10 +15,13 @@ class PlayfulNavItem {
     required this.activeIcon,
     required this.label,
     required this.activeColor,
+    this.imageAsset,
     this.badgeCount = 0,
   });
 }
 
+/// Frosted glassmorphic floating game dock with 3D icons and
+/// Questify violet -> blue active pill.
 class PlayfulBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -34,167 +38,204 @@ class PlayfulBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
-    return Container(
-      color: Colors.transparent,
-      padding: EdgeInsets.fromLTRB(12, 6, 12, bottomPadding > 0 ? bottomPadding : 10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.border, width: 1.5),
-          boxShadow: [
-            const BoxShadow(
-              color: Color(0xFFC7D2FE),
-              offset: Offset(0, 4),
-              blurRadius: 0,
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          padding: EdgeInsets.fromLTRB(
+            8,
+            8,
+            8,
+            bottomPadding > 0 ? bottomPadding : 10,
+          ),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: 0.78),
+                const Color(0xFFEAF2FF).withValues(alpha: 0.82),
+              ],
             ),
-            BoxShadow(
-              color: AppColors.indigo.withValues(alpha: 0.14),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Row(
-          children: List.generate(items.length, (index) {
-            final item = items[index];
-            final isSelected = index == currentIndex;
-            return Expanded(
-              child: _NavTabButton(
-                item: item,
-                isSelected: isSelected,
-                onTap: () => onTap(index),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+            border: Border(
+              top: BorderSide(
+                color: Colors.white.withValues(alpha: 0.90),
+                width: 1.8,
               ),
-            );
-          }),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF366BE5).withValues(alpha: 0.14),
+                blurRadius: 20,
+                offset: const Offset(0, -6),
+              ),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: List.generate(items.length, (index) {
+              final item = items[index];
+              final isSelected = index == currentIndex;
+              final isHero = item.label == 'Misi';
+              return Expanded(
+                flex: isHero ? 12 : 10,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: _GlassNavItem(
+                    item: item,
+                    isSelected: isSelected,
+                    isHero: isHero,
+                    onTap: () => onTap(index),
+                  ),
+                ),
+              );
+            }),
+          ),
         ),
       ),
     );
   }
 }
 
-class _NavTabButton extends StatefulWidget {
+class _GlassNavItem extends StatefulWidget {
   final PlayfulNavItem item;
   final bool isSelected;
+  final bool isHero;
   final VoidCallback onTap;
 
-  const _NavTabButton({
+  const _GlassNavItem({
     required this.item,
     required this.isSelected,
+    required this.isHero,
     required this.onTap,
   });
 
   @override
-  State<_NavTabButton> createState() => _NavTabButtonState();
+  State<_GlassNavItem> createState() => _GlassNavItemState();
 }
 
-class _NavTabButtonState extends State<_NavTabButton> {
+class _GlassNavItemState extends State<_GlassNavItem> {
   bool _isPressed = false;
 
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
     final isSelected = widget.isSelected;
+    final isHero = widget.isHero;
+    final iconSize = isSelected ? (isHero ? 36 : 32) : (isHero ? 32 : 28);
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _isPressed = true),
-      onTapUp: (_) {
-        setState(() => _isPressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _isPressed = false),
-      child: AnimatedScale(
-        scale: _isPressed ? 0.92 : (isSelected ? 1.03 : 1.0),
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutBack,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _isPressed = true),
+        onTapUp: (_) {
+          setState(() => _isPressed = false);
+          widget.onTap();
+        },
+        onTapCancel: () => setState(() => _isPressed = false),
+        child: AnimatedScale(
+          scale: _isPressed ? 0.92 : (isSelected ? 1.02 : 1.0),
+          duration: const Duration(milliseconds: 140),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? item.activeColor.withValues(alpha: 0.12)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
-            border: isSelected
-                ? Border.all(
-                    color: item.activeColor.withValues(alpha: 0.35),
-                    width: 1.5,
-                  )
-                : null,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    padding: EdgeInsets.all(isSelected ? 4 : 2),
-                    decoration: isSelected
-                        ? BoxDecoration(
-                            color: item.activeColor,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: item.activeColor.withValues(alpha: 0.4),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          )
-                        : null,
-                    child: Icon(
-                      isSelected ? item.activeIcon : item.icon,
-                      size: isSelected ? 20 : 22,
-                      color: isSelected
-                          ? Colors.white
-                          : AppColors.textSecondary,
-                    ),
-                  ),
-                  if (item.badgeCount > 0)
-                    Positioned(
-                      right: -6,
-                      top: -4,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.gold,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: Colors.white, width: 1.5),
-                        ),
-                        child: Text(
-                          '${item.badgeCount}',
-                          style: AppTheme.spaceGrotesk(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: isSelected
+                  ? const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xFF7B57EE),
+                        Color(0xFF6941E2),
+                        Color(0xFF366BE5),
+                      ],
+                    )
+                  : null,
+              border: isSelected
+                  ? Border.all(
+                      color: Colors.white.withValues(alpha: 0.75),
+                      width: 1.5,
+                    )
+                  : null,
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF6941E2).withValues(alpha: 0.34),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    if (item.imageAsset != null)
+                      Image.asset(
+                        item.imageAsset!,
+                        width: iconSize.toDouble(),
+                        height: iconSize.toDouble(),
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                      )
+                    else
+                      Icon(
+                        isSelected ? item.activeIcon : item.icon,
+                        size: iconSize * 0.78,
+                        color: isSelected
+                            ? Colors.white
+                            : const Color(0xFF366BE5),
+                      ),
+                    if (item.badgeCount > 0)
+                      Positioned(
+                        right: -8,
+                        top: -4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE11D48),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: Colors.white, width: 1.8),
+                          ),
+                          child: Text(
+                            '${item.badgeCount}',
+                            style: GoogleFonts.fredoka(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: isSelected
-                      ? item.activeColor
-                      : AppColors.textSecondary,
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 3),
+                Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.fredoka(
+                    fontSize: isSelected ? 10.5 : 9.8,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.15,
+                    color: isSelected
+                        ? Colors.white
+                        : const Color(0xFF171F3A),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
