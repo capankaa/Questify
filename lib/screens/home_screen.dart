@@ -8,11 +8,11 @@ import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/level_up_dialog.dart';
 import '../widgets/playful_bottom_nav.dart';
-import 'auth_screen.dart';
 import 'case_studies_tab.dart';
 import 'evaluation_tab.dart';
 import 'mission_detail_sheet.dart';
 import 'missions_tab.dart';
+import 'onboarding_screen.dart';
 import 'portfolio_tab.dart';
 import 'profile_edit_sheet.dart';
 
@@ -165,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await _storage.logout();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const AuthScreen()),
+      MaterialPageRoute(builder: (_) => const OnboardingScreen()),
     );
   }
 
