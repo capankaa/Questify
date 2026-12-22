@@ -60,6 +60,7 @@ class UserProfile {
   final CareerProfession profession;
   final int characterId; // 0..5
   final int coins;
+  final int leaderboardPoints;
   final List<int> unlockedCharacterIds;
 
   const UserProfile({
@@ -69,6 +70,7 @@ class UserProfile {
     required this.profession,
     this.characterId = starterCharacterId,
     this.coins = starterCoins,
+    this.leaderboardPoints = 0,
     this.unlockedCharacterIds = const [starterCharacterId],
   });
 
@@ -81,6 +83,7 @@ class UserProfile {
     CareerProfession? profession,
     int? characterId,
     int? coins,
+    int? leaderboardPoints,
     List<int>? unlockedCharacterIds,
   }) {
     return UserProfile(
@@ -90,6 +93,7 @@ class UserProfile {
       profession: profession ?? this.profession,
       characterId: characterId ?? this.characterId,
       coins: coins ?? this.coins,
+      leaderboardPoints: leaderboardPoints ?? this.leaderboardPoints,
       unlockedCharacterIds: unlockedCharacterIds ?? this.unlockedCharacterIds,
     );
   }
@@ -101,6 +105,7 @@ class UserProfile {
     'professionId': profession.id,
     'characterId': characterId,
     'coins': coins,
+    'leaderboardPoints': leaderboardPoints,
     'unlockedCharacterIds': unlockedCharacterIds,
   };
 
@@ -125,6 +130,7 @@ class UserProfile {
       profession: CareerProfession.fromId(json['professionId'] as String?),
       characterId: savedChar,
       coins: json['coins'] as int? ?? starterCoins,
+      leaderboardPoints: json['leaderboardPoints'] as int? ?? 0,
       unlockedCharacterIds: unlocked,
     );
   }

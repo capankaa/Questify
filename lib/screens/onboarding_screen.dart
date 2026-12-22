@@ -13,11 +13,7 @@ class OnboardingScreen extends StatefulWidget {
   final String email;
   final String password;
 
-  const OnboardingScreen({
-    super.key,
-    this.email = '',
-    this.password = '',
-  });
+  const OnboardingScreen({super.key, this.email = '', this.password = ''});
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -283,10 +279,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         const SizedBox(height: 4),
         Text(
           'Kamu memilih jalur ${_selectedProfession.title}. Karakter & nama bisa diganti kapan saja.',
-          style: const TextStyle(
-            fontSize: 13,
-            color: AppColors.textSecondary,
-          ),
+          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 18),
         Center(
@@ -422,7 +415,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               ),
                             ),
                             Text(
-                              isStarter ? 'Gratis (Awal)' : '🪙 ${option.price}',
+                              isStarter
+                                  ? 'Gratis (Awal)'
+                                  : '🪙 ${option.price}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

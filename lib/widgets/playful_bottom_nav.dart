@@ -118,6 +118,7 @@ class _GlassNavItem extends StatefulWidget {
 
 class _GlassNavItemState extends State<_GlassNavItem> {
   bool _isPressed = false;
+  bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +129,8 @@ class _GlassNavItemState extends State<_GlassNavItem> {
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _isPressed = true),
@@ -137,7 +140,9 @@ class _GlassNavItemState extends State<_GlassNavItem> {
         },
         onTapCancel: () => setState(() => _isPressed = false),
         child: AnimatedScale(
-          scale: _isPressed ? 0.92 : (isSelected ? 1.02 : 1.0),
+          scale: _isPressed
+              ? 0.92
+              : (isSelected ? 1.02 : (_isHovered ? 1.06 : 1.0)),
           duration: const Duration(milliseconds: 140),
           curve: Curves.easeOutCubic,
           child: Container(

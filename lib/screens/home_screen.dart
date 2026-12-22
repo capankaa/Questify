@@ -9,6 +9,7 @@ import '../widgets/level_up_dialog.dart';
 import '../widgets/playful_bottom_nav.dart';
 import 'achievements_tab.dart';
 import 'case_studies_tab.dart';
+import 'leaderboard_tab.dart';
 import 'mission_detail_sheet.dart';
 import 'missions_tab.dart';
 import 'profile_edit_sheet.dart';
@@ -89,6 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final coinsEarned = mission.xpReward;
     final updatedProfile = _profile.copyWith(
       coins: _profile.coins + coinsEarned,
+      leaderboardPoints: _profile.leaderboardPoints + mission.xpReward,
     );
 
     await _storage.saveMissions(updated, profession: _profile.profession);
@@ -183,8 +185,12 @@ class _HomeScreenState extends State<HomeScreen> {
     );
 
     final bonusCoins = alreadySubmitted ? 0 : 50;
+    final bonusPoints = alreadySubmitted ? 0 : 100;
     final updatedProfile = bonusCoins > 0
-        ? _profile.copyWith(coins: _profile.coins + bonusCoins)
+        ? _profile.copyWith(
+            coins: _profile.coins + bonusCoins,
+            leaderboardPoints: _profile.leaderboardPoints + bonusPoints,
+          )
         : _profile;
 
     await _storage.saveMissions(updated, profession: _profile.profession);
@@ -202,7 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
       SnackBar(
         content: Text(
           bonusCoins > 0
-              ? 'Studi Kasus "${mission.title}" dikumpulkan! +$bonusCoins koin bonus.'
+              ? 'Studi Kasus "${mission.title}" dikumpulkan! +$bonusCoins koin & +$bonusPoints poin leaderboard.'
               : 'Studi Kasus "${mission.title}" berhasil diperbarui di Portofolio!',
         ),
         behavior: SnackBarBehavior.floating,
@@ -244,12 +250,13 @@ class _HomeScreenState extends State<HomeScreen> {
         onCompleteLearningMission: _handleCompleteLearningMission,
         onResetProgress: _handleResetProgress,
         onEditProfile: _openEditProfile,
-        onOpenStore: () => setState(() => _currentIndex = 3),
+        onOpenStore: () => setState(() => _currentIndex = 4),
       ),
       AchievementsTab(
         profile: _profile,
         missions: _missions,
       ),
+      LeaderboardTab(profile: _profile),
       StoreTab(
         profile: _profile,
         onBuyCharacter: _handleBuyCharacter,
@@ -275,7 +282,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       extendBody: true,
-      body: IndexedStack(index: _currentIndex, children: tabs),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 240),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) {
+          final offsetAnimation = Tween<Offset>(
+            begin: const Offset(0.0, 0.025),
+            end: Offset.zero,
+          ).animate(animation);
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: offsetAnimation,
+              child: child,
+            ),
+          );
+        },
+        child: KeyedSubtree(
+          key: ValueKey<int>(_currentIndex),
+          child: tabs[_currentIndex],
+        ),
+      ),
       bottomNavigationBar: PlayfulBottomNav(
         currentIndex: _currentIndex,
         onTap: (idx) => setState(() => _currentIndex = idx),
@@ -301,6 +329,12 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Achieve',
             activeColor: AppColors.gold,
             imageAsset: 'assets/images/nav/nav_achievement.png',
+          ),
+          const PlayfulNavItem(
+            icon: Icons.leaderboard_outlined,
+            activeIcon: Icons.leaderboard_rounded,
+            label: 'Rank',
+            activeColor: AppColors.gold,
           ),
           PlayfulNavItem(
             icon: Icons.storefront_outlined,
