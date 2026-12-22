@@ -26,13 +26,15 @@ class TactileCard extends StatefulWidget {
 
 class _TactileCardState extends State<TactileCard> {
   bool _isPressed = false;
+  bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
+    final isInteractive = widget.onTap != null;
     final content = AnimatedScale(
-      scale: _isPressed ? 0.975 : 1.0,
+      scale: _isPressed ? 0.975 : (isInteractive && _isHovered ? 1.015 : 1.0),
       duration: const Duration(milliseconds: 140),
-      curve: Curves.easeOut,
+      curve: Curves.easeOutCubic,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
         padding: widget.padding,
@@ -58,16 +60,21 @@ class _TactileCardState extends State<TactileCard> {
       ),
     );
 
-    if (widget.onTap == null) return content;
+    if (!isInteractive) return content;
 
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _isPressed = true),
-      onTapUp: (_) {
-        setState(() => _isPressed = false);
-        widget.onTap?.call();
-      },
-      onTapCancel: () => setState(() => _isPressed = false),
-      child: content,
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _isPressed = true),
+        onTapUp: (_) {
+          setState(() => _isPressed = false);
+          widget.onTap?.call();
+        },
+        onTapCancel: () => setState(() => _isPressed = false),
+        child: content,
+      ),
     );
   }
 }
