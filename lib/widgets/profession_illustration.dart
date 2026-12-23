@@ -40,6 +40,11 @@ class ProfessionIllustration extends StatelessWidget {
         const Color(0xFFDB2777),
         Icons.design_services_rounded,
       ),
+      _ => (
+        const Color(0xFFE0F2FE),
+        const Color(0xFF0284C7),
+        Icons.code_rounded,
+      ),
     };
 
     return Container(

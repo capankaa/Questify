@@ -264,6 +264,8 @@ class ChallengeData {
             rewardGems: 5,
           ),
         ];
+      default:
+        return const [];
     }
   }
 
@@ -533,6 +535,8 @@ class ChallengeData {
             rewardGems: 4,
           ),
         ];
+      default:
+        return const [];
     }
   }
 }

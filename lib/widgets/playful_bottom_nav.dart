@@ -124,8 +124,6 @@ class _GameNavTabState extends State<_GameNavTab> {
         },
         onTapCancel: () => setState(() => _isPressed = false),
         child: AnimatedScale(
-          scale: _isPressed ? 0.90 : 1.0,
-          duration: const Duration(milliseconds: 110),
           scale: _isPressed
               ? 0.92
               : (isSelected ? 1.02 : (_isHovered ? 1.06 : 1.0)),

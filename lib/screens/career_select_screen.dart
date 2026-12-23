@@ -86,6 +86,8 @@ class _CareerSelectScreenState extends State<CareerSelectScreen> {
         return const Color(0xFFF59E0B);
       case CareerProfession.uiux:
         return const Color(0xFFEC4899);
+      default:
+        return const Color(0xFF0284C7);
     }
   }
 
@@ -101,6 +103,8 @@ class _CareerSelectScreenState extends State<CareerSelectScreen> {
         return const Color(0xFFB45309);
       case CareerProfession.uiux:
         return const Color(0xFF9D174D);
+      default:
+        return const Color(0xFF075985);
     }
   }
 

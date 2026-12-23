@@ -16,6 +16,7 @@ enum CareerProfession {
     title: 'Game Developer',
     tagline: 'Ciptakan dunia, karakter, dan mekanika game impian',
     badgeLabel: 'GAME',
+  ),
   uiux(
     id: 'uiux',
     title: 'UI/UX',
@@ -34,11 +35,6 @@ enum CareerProfession {
     tagline: 'Olah data mentah menjadi insight & keputusan bisnis',
     badgeLabel: 'DATA',
   ),
-  uiux(
-    id: 'uiux',
-    title: 'UI/UX Designer',
-    tagline: 'Rancang pengalaman & antarmuka produk digital',
-    badgeLabel: 'UI/UX',
   cybersecurity(
     id: 'cybersecurity',
     title: 'Mobile App',

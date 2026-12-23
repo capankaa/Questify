@@ -115,6 +115,7 @@ class InitialData {
       CareerProfession.gameDev => buildCybersecurityMissions(),
       CareerProfession.dataAnalyst => buildDataAnalystMissions(),
       CareerProfession.uiux => buildUiUxMissions(),
+      _ => buildProgrammerMissions(),
     };
     return MissionExpansion.buildFullArena(
       profession: profession,

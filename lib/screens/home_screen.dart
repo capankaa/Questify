@@ -277,8 +277,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _profile = updatedProfile);
   }
 
-  Future<void> _handleResetProgress() async {
-    final reset = await _storage.resetMissions(profession: _profile.profession);
+  // ignore: unused_element
   Future<void> _handleSubmitCaseStudy(
     Mission mission,
     MissionSubmissionResult result,
@@ -309,16 +308,19 @@ class _HomeScreenState extends State<HomeScreen> {
       await _storage.saveProfile(updatedProfile);
     }
     if (!mounted) return;
+    setState(() {
+      _missions = updated;
+      _profile = updatedProfile;
+    });
+  }
+
+  Future<void> _handleResetProgress() async {
+    final reset = await _storage.resetMissions(profession: _profile.profession);
+    if (!mounted) return;
     setState(() => _missions = reset);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Progres misi direset ke Misi 1 (Level 1).'),
-      SnackBar(
-        content: Text(
-          bonusCoins > 0
-              ? 'Studi Kasus "${mission.title}" dikumpulkan! +$bonusCoins koin & +$bonusPoints poin leaderboard.'
-              : 'Studi Kasus "${mission.title}" berhasil diperbarui di Portofolio!',
-        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -382,8 +384,8 @@ class _HomeScreenState extends State<HomeScreen> {
         onCompleteLearningMission: _handleCompleteLearningMission,
         onResetProgress: _handleResetProgress,
         onEditProfile: _openEditProfile,
-        onSwitchCareer: _openCareerSwitcher,
         onOpenStore: () => setState(() => _currentIndex = 4),
+        onSwitchCareer: _openCareerSwitcher,
         onOpenChallenges: () => setState(() => _currentIndex = 1),
         onOpenRewards: () => setState(() => _currentIndex = 2),
         onLogout: _handleLogout,
@@ -392,7 +394,6 @@ class _HomeScreenState extends State<HomeScreen> {
         profile: _profile,
         missions: _missions,
         onCompleteChallenge: _handleCompleteChallenge,
-        onOpenStore: () => setState(() => _currentIndex = 4),
       ),
       AchievementsTab(
         profile: _profile,
@@ -401,8 +402,6 @@ class _HomeScreenState extends State<HomeScreen> {
         onOpenCharacters: () => setState(() => _currentIndex = 4),
       ),
       LeaderboardTab(
-      LeaderboardTab(profile: _profile),
-      StoreTab(
         profile: _profile,
         missions: _missions,
       ),
@@ -473,7 +472,6 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Rank',
             activeColor: GamePalette.goldBright,
             customIcon: _LeaderboardNavIcon(),
-            activeColor: AppColors.gold,
           ),
           PlayfulNavItem(
             icon: Icons.person_outline_rounded,
