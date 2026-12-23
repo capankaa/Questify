@@ -124,8 +124,6 @@ class _GameNavTabState extends State<_GameNavTab> {
         },
         onTapCancel: () => setState(() => _isPressed = false),
         child: AnimatedScale(
-          scale: _isPressed ? 0.90 : 1.0,
-          duration: const Duration(milliseconds: 110),
           scale: _isPressed
               ? 0.92
               : (isSelected ? 1.02 : (_isHovered ? 1.06 : 1.0)),
@@ -198,7 +196,7 @@ class _GameNavTabState extends State<_GameNavTab> {
                   ),
                 ),
 
-                // Floating EVENT / NEW pill tag above icon (like reference image!)
+                // Floating EVENT / NEW pill tag above icon
                 if (item.tagText != null)
                   Positioned(
                     top: -6,
@@ -244,7 +242,7 @@ class _GameNavTabState extends State<_GameNavTab> {
                     ),
                   ),
 
-                // Glossy dark-navy rounded pill label badge (exact match to screenshot!)
+                // Glossy dark-navy rounded pill label badge
                 Positioned(
                   left: 0,
                   right: 0,
