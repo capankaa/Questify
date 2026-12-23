@@ -1,27 +1,27 @@
 enum CareerProfession {
   uiux(
     id: 'uiux',
-    title: 'UI/UX Designer',
+    title: 'UI/UX',
     tagline: 'Rancang pengalaman & antarmuka produk digital',
     badgeLabel: 'UI/UX',
   ),
   programmer(
     id: 'programmer',
-    title: 'Programmer',
-    tagline: 'Bangun aplikasi, API, dan arsitektur kode bersih',
-    badgeLabel: 'DEV',
+    title: 'Web Develop',
+    tagline: 'Bangun website, frontend, dan backend modern',
+    badgeLabel: 'WEB',
   ),
   dataAnalyst(
     id: 'data_analyst',
-    title: 'Data Analyst',
+    title: 'Data Analyze',
     tagline: 'Olah data mentah menjadi insight & keputusan bisnis',
     badgeLabel: 'DATA',
   ),
   cybersecurity(
     id: 'cybersecurity',
-    title: 'Cybersecurity',
-    tagline: 'Lindungi sistem, jaringan & data dari ancaman siber',
-    badgeLabel: 'SEC',
+    title: 'Mobile App',
+    tagline: 'Kembangkan aplikasi Android & iOS yang responsif',
+    badgeLabel: 'MOBILE',
   ),
   qaEngineer(
     id: 'qa_engineer',
@@ -41,6 +41,13 @@ enum CareerProfession {
     required this.tagline,
     required this.badgeLabel,
   });
+
+  static List<CareerProfession> get availableProfessions => const [
+    uiux,
+    programmer,
+    dataAnalyst,
+    cybersecurity,
+  ];
 
   static CareerProfession fromId(String? id) {
     return CareerProfession.values.firstWhere(

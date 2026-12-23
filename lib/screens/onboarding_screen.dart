@@ -371,16 +371,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       children: [
         _buildQuestionHeader('Jalur profesi mana yang mau kamu kuasai?'),
         const SizedBox(height: 18),
-        Text(
-          'PILIHAN POPULER',
-          style: AppTheme.spaceGrotesk(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textMuted,
-          ),
-        ),
-        const SizedBox(height: 10),
-        ...CareerProfession.values.map((prof) {
+        ...CareerProfession.availableProfessions.map((prof) {
           final isSelected = prof == _selectedProfession;
           return _SelectableOptionCard(
             isSelected: isSelected,
