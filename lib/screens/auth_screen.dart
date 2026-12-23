@@ -5,7 +5,6 @@ import '../models/user_profile.dart';
 import '../services/storage_service.dart';
 import '../widgets/game_ui.dart';
 import '../widgets/illustrated_character.dart';
-import 'career_select_screen.dart';
 import 'onboarding_screen.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -75,7 +74,11 @@ class _AuthScreenState extends State<AuthScreen> {
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => CareerSelectScreen(profile: profile),
+          builder: (_) => OnboardingScreen(
+            email: profile.email,
+            password: profile.password,
+            initialProfile: profile,
+          ),
         ),
       );
     } else {
@@ -106,30 +109,43 @@ class _AuthScreenState extends State<AuthScreen> {
     });
 
     const demoEmail = 'demo@questify.app';
-    final existing = await _storage.loginAccount(demoEmail, '123456');
-    UserProfile profile;
-    if (existing != null) {
-      profile = existing;
-    } else {
-      profile = const UserProfile(
-        email: demoEmail,
-        password: '123456',
-        name: 'Petualang Cilik',
-        profession: CareerProfession.webDev,
-        characterId: 0,
-        coins: 220,
-        gems: 30,
-        energy: 5,
-        unlockedCharacterIds: [3, 0],
-      );
-      await _storage.saveProfile(profile);
+    UserProfile profile = const UserProfile(
+      email: demoEmail,
+      password: '123456',
+      name: 'Petualang Cilik',
+      profession: CareerProfession.programmer,
+      characterId: 0,
+      coins: 220,
+      gems: 30,
+      energy: 5,
+      unlockedCharacterIds: [3, 0],
+    );
+
+    try {
+      final existing = await _storage.loginAccount(demoEmail, '123456');
+      if (existing != null) {
+        profile = existing;
+      } else {
+        await _storage.saveProfile(profile);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'Gagal memuat akun demo: $e';
+      });
+      return;
     }
 
     if (!mounted) return;
     setState(() => _isLoading = false);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => CareerSelectScreen(profile: profile),
+        builder: (_) => OnboardingScreen(
+          email: profile.email,
+          password: profile.password,
+          initialProfile: profile,
+        ),
       ),
     );
   }
