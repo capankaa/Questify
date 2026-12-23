@@ -300,12 +300,12 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                   final isUser = !entry.isBot;
 
                   return TactileCard(
-                    color: isUser ? const Color(0xFFEEF2FF) : Colors.white,
+                    color: isUser ? const Color(0xFFE0E7FF) : Colors.white,
                     borderColor: isUser
                         ? AppColors.indigo
                         : const Color(0xFFE2E8F0),
                     lipColor: isUser
-                        ? AppColors.indigo.withValues(alpha: 0.4)
+                        ? AppColors.indigo.withValues(alpha: 0.45)
                         : const Color(0xFFCBD5E1),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -314,11 +314,13 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 30,
+                          width: 48,
                           child: Text(
                             '#$rank',
+                            maxLines: 1,
+                            softWrap: false,
                             style: GoogleFonts.poppins(
-                              fontSize: 15,
+                              fontSize: 14,
                               fontWeight: FontWeight.w800,
                               color: rank <= 3
                                   ? const Color(0xFFD97706)
@@ -339,9 +341,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      isUser
-                                          ? '${entry.name} (Kamu)'
-                                          : entry.name,
+                                      entry.name,
                                       overflow: TextOverflow.ellipsis,
                                       style: GoogleFonts.poppins(
                                         fontSize: 14,
@@ -385,6 +385,8 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                         ),
                         Text(
                           '${entry.points} pts',
+                          maxLines: 1,
+                          softWrap: false,
                           style: GoogleFonts.poppins(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
