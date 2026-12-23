@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 
+import '../data/challenge_data.dart';
 import '../data/initial_data.dart';
 import '../models/mission.dart';
 import '../models/user_profile.dart';
 import '../services/storage_service.dart';
-import '../theme/app_colors.dart';
+import '../widgets/game_ui.dart';
+import '../widgets/illustrated_character.dart';
 import '../widgets/level_up_dialog.dart';
 import '../widgets/playful_bottom_nav.dart';
 import 'achievements_tab.dart';
+import 'auth_screen.dart';
+import 'career_select_screen.dart';
 import 'case_studies_tab.dart';
 import 'leaderboard_tab.dart';
 import 'mission_detail_sheet.dart';
 import 'missions_tab.dart';
 import 'profile_edit_sheet.dart';
-import 'store_tab.dart';
+import 'profile_tab.dart';
 
 class HomeScreen extends StatefulWidget {
   final UserProfile initialProfile;
@@ -27,7 +31,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final StorageService _storage = StorageService();
 
-  int _currentIndex = 1; // Default tab: Misi (hero center tile)
+  int _currentIndex = 0; // Default: Misi (Adventure Map)
   bool _isLoading = true;
   late UserProfile _profile;
   List<Mission> _missions = [];
@@ -48,6 +52,54 @@ class _HomeScreenState extends State<HomeScreen> {
       _missions = missions;
       _isLoading = false;
     });
+  }
+
+  Future<void> _openCareerSwitcher() async {
+    final updated = await Navigator.of(context).push<UserProfile>(
+      PageRouteBuilder<UserProfile>(
+        pageBuilder: (_, _, _) => CareerSelectScreen(
+          profile: _profile,
+          isSwitchingMode: true,
+        ),
+        transitionDuration: const Duration(milliseconds: 300),
+        reverseTransitionDuration: const Duration(milliseconds: 260),
+        transitionsBuilder: (_, animation, _, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.06),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
+    if (updated == null) return;
+
+    final missions = await _storage.loadMissions(
+      profession: updated.profession,
+    );
+    if (!mounted) return;
+    setState(() {
+      _profile = updated;
+      _missions = missions;
+      _currentIndex = 0; // Jump smoothly straight to the map tab
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Sekarang kamu di arena ${updated.profession.title}! Progres karier lain tetap tersimpan.',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Future<void> _openEditProfile() async {
@@ -73,12 +125,26 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Future<void> _handleCompleteLearningMission(Mission mission) async {
+  Future<void> _handleCompleteLearningMission(
+    Mission mission,
+    int earnedStars,
+    int score,
+  ) async {
     final updated = List<Mission>.from(_missions);
     final idx = updated.indexWhere((m) => m.id == mission.id);
     if (idx == -1) return;
 
-    updated[idx] = updated[idx].copyWith(status: MissionStatus.completed);
+    final wasAlreadyCompleted =
+        updated[idx].status == MissionStatus.completed;
+    final bestStars = earnedStars > updated[idx].stars
+        ? earnedStars
+        : updated[idx].stars;
+
+    updated[idx] = updated[idx].copyWith(
+      status: MissionStatus.completed,
+      stars: bestStars,
+      completedAt: DateTime.now(),
+    );
 
     if (idx + 1 < updated.length &&
         updated[idx + 1].status == MissionStatus.locked) {
@@ -87,9 +153,11 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    final coinsEarned = mission.xpReward;
+    final coinsEarned = wasAlreadyCompleted ? 25 : mission.xpReward;
+    final gemsEarned = wasAlreadyCompleted ? 1 : earnedStars * 2;
     final updatedProfile = _profile.copyWith(
       coins: _profile.coins + coinsEarned,
+      gems: _profile.gems + gemsEarned,
       leaderboardPoints: _profile.leaderboardPoints + mission.xpReward,
     );
 
@@ -113,8 +181,49 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (_) => LevelUpDialog(
         newLevel: newLevel,
         characterId: _profile.characterId,
-        xpEarned: mission.xpReward,
+        xpEarned: coinsEarned,
         completedCount: completedCount,
+      ),
+    );
+  }
+
+  Future<void> _handleCompleteChallenge(
+    String challengeId,
+    int coins,
+    int gems,
+  ) async {
+    if (_profile.isChallengeCompleted(challengeId)) return;
+    final updatedProfile = _profile.copyWith(
+      coins: _profile.coins + coins,
+      gems: _profile.gems + gems,
+      completedChallengeIds: [..._profile.completedChallengeIds, challengeId],
+    );
+    await _storage.saveProfile(updatedProfile);
+    if (!mounted) return;
+    setState(() => _profile = updatedProfile);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Mantap! Challenge selesai! +$coins koin & +$gems permata 🎉'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _handleClaimReward(String achievementId, int coins) async {
+    if (_profile.isAchievementClaimed(achievementId)) return;
+    final updatedProfile = _profile.copyWith(
+      coins: _profile.coins + coins,
+      claimedAchievementIds: [..._profile.claimedAchievementIds, achievementId],
+    );
+    await _storage.saveProfile(updatedProfile);
+    if (!mounted) return;
+    setState(() => _profile = updatedProfile);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Hore! +$coins koin berhasil diklaim! Gunakan untuk unlock karakter 🪙'),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -130,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Koin kurang $shortage lagi! Selesaikan misi di peta untuk kumpulkan koin.',
+            'Koin kurang $shortage lagi! Klaim hadiah di tab REWARD atau selesaikan misi!',
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -154,7 +263,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _profile = updatedProfile);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${option.name} berhasil dibeli & langsung dipakai!'),
+        content: Text('${option.name} berhasil dibuka & langsung dipakai! 🎉'),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -168,6 +277,8 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _profile = updatedProfile);
   }
 
+  Future<void> _handleResetProgress() async {
+    final reset = await _storage.resetMissions(profession: _profile.profession);
   Future<void> _handleSubmitCaseStudy(
     Mission mission,
     MissionSubmissionResult result,
@@ -198,13 +309,10 @@ class _HomeScreenState extends State<HomeScreen> {
       await _storage.saveProfile(updatedProfile);
     }
     if (!mounted) return;
-
-    setState(() {
-      _missions = updated;
-      _profile = updatedProfile;
-    });
-
+    setState(() => _missions = reset);
     ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Progres misi direset ke Misi 1 (Level 1).'),
       SnackBar(
         content: Text(
           bonusCoins > 0
@@ -216,17 +324,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _handleResetProgress() async {
-    final reset = await _storage.resetMissions(profession: _profile.profession);
+  Future<void> _handleLogout() async {
+    await _storage.logout();
     if (!mounted) return;
-    setState(() {
-      _missions = reset;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Progres misi berhasil direset ke Lv. 1.'),
-        behavior: SnackBarBehavior.floating,
-      ),
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const AuthScreen()),
     );
   }
 
@@ -234,51 +336,87 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: AppColors.indigo)),
+        backgroundColor: Color(0xFF152542),
+        body: Center(
+          child: CircularProgressIndicator(color: GamePalette.goldBright),
+        ),
       );
     }
 
+    final completedMissionsCount = _missions
+        .where((m) => m.status == MissionStatus.completed)
+        .length;
+
+    final allScenarios = ChallengeData.scenariosFor(_profile.profession);
+    final allMistakes = ChallengeData.findMistakesFor(_profile.profession);
+    final pendingChallenges =
+        allScenarios
+            .where(
+              (s) =>
+                  completedMissionsCount >= s.requiredCompletedMissions &&
+                  !_profile.isChallengeCompleted(s.id),
+            )
+            .length +
+        allMistakes
+            .where(
+              (f) =>
+                  completedMissionsCount >= f.requiredCompletedMissions &&
+                  !_profile.isChallengeCompleted(f.id),
+            )
+            .length;
+
+    final achievements = buildAchievementsList(
+      profile: _profile,
+      missions: _missions,
+    );
+    final claimableRewards = achievements
+        .where((a) => a.unlocked && !_profile.isAchievementClaimed(a.id))
+        .length;
+
     final tabs = [
-      CaseStudiesTab(
-        profile: _profile,
-        missions: _missions,
-        onCompleteMission: _handleSubmitCaseStudy,
-      ),
       MissionsTab(
         profile: _profile,
         missions: _missions,
+        pendingChallengesCount: pendingChallenges,
+        claimableRewardsCount: claimableRewards,
         onCompleteLearningMission: _handleCompleteLearningMission,
         onResetProgress: _handleResetProgress,
         onEditProfile: _openEditProfile,
+        onSwitchCareer: _openCareerSwitcher,
+        onOpenStore: () => setState(() => _currentIndex = 4),
+        onOpenChallenges: () => setState(() => _currentIndex = 1),
+        onOpenRewards: () => setState(() => _currentIndex = 2),
+        onLogout: _handleLogout,
+      ),
+      CaseStudiesTab(
+        profile: _profile,
+        missions: _missions,
+        onCompleteChallenge: _handleCompleteChallenge,
         onOpenStore: () => setState(() => _currentIndex = 4),
       ),
       AchievementsTab(
         profile: _profile,
         missions: _missions,
+        onClaimReward: _handleClaimReward,
+        onOpenCharacters: () => setState(() => _currentIndex = 4),
       ),
+      LeaderboardTab(
       LeaderboardTab(profile: _profile),
       StoreTab(
         profile: _profile,
+        missions: _missions,
+      ),
+      ProfileTab(
+        profile: _profile,
+        missions: _missions,
         onBuyCharacter: _handleBuyCharacter,
         onEquipCharacter: _handleEquipCharacter,
+        onEditProfile: _openEditProfile,
+        onSwitchCareer: _openCareerSwitcher,
+        onResetProgress: _handleResetProgress,
+        onLogout: _handleLogout,
       ),
     ];
-
-    final pendingCaseStudies = _missions
-        .where(
-          (m) =>
-              m.partOrder == 1 &&
-              m.status != MissionStatus.locked &&
-              !m.isCaseStudySubmitted,
-        )
-        .length;
-
-    final affordableNewHeroes = InitialData.characterOptions
-        .where(
-          (c) =>
-              !_profile.isCharacterUnlocked(c.id) && _profile.coins >= c.price,
-        )
-        .length;
 
     return Scaffold(
       extendBody: true,
@@ -308,43 +446,76 @@ class _HomeScreenState extends State<HomeScreen> {
         currentIndex: _currentIndex,
         onTap: (idx) => setState(() => _currentIndex = idx),
         items: [
-          PlayfulNavItem(
-            icon: Icons.emoji_events_outlined,
-            activeIcon: Icons.emoji_events_rounded,
-            label: 'Challenges',
-            activeColor: AppColors.gold,
-            imageAsset: 'assets/images/nav/nav_challenges.png',
-            badgeCount: pendingCaseStudies,
-          ),
           const PlayfulNavItem(
             icon: Icons.map_outlined,
             activeIcon: Icons.map_rounded,
             label: 'Misi',
-            activeColor: AppColors.gold,
+            activeColor: GamePalette.goldBright,
             imageAsset: 'assets/images/nav/nav_misi.png',
           ),
           const PlayfulNavItem(
-            icon: Icons.military_tech_outlined,
-            activeIcon: Icons.military_tech_rounded,
-            label: 'Achieve',
-            activeColor: AppColors.gold,
+            icon: Icons.psychology_outlined,
+            activeIcon: Icons.psychology_rounded,
+            label: 'Challenge',
+            activeColor: GamePalette.eventPurpleTop,
+            imageAsset: 'assets/images/nav/nav_challenges.png',
+          ),
+          const PlayfulNavItem(
+            icon: Icons.emoji_events_outlined,
+            activeIcon: Icons.emoji_events_rounded,
+            label: 'Reward',
+            activeColor: GamePalette.newOrangeTop,
             imageAsset: 'assets/images/nav/nav_achievement.png',
           ),
           const PlayfulNavItem(
             icon: Icons.leaderboard_outlined,
             activeIcon: Icons.leaderboard_rounded,
             label: 'Rank',
+            activeColor: GamePalette.goldBright,
+            customIcon: _LeaderboardNavIcon(),
             activeColor: AppColors.gold,
           ),
           PlayfulNavItem(
-            icon: Icons.storefront_outlined,
-            activeIcon: Icons.storefront_rounded,
-            label: 'Shop',
-            activeColor: AppColors.gold,
-            imageAsset: 'assets/images/nav/nav_shop.png',
-            badgeCount: affordableNewHeroes,
+            icon: Icons.person_outline_rounded,
+            activeIcon: Icons.person_rounded,
+            label: 'Profil',
+            activeColor: GamePalette.tealTop,
+            customIcon: IllustratedCharacter(
+              characterId: _profile.characterId,
+              size: 48,
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LeaderboardNavIcon extends StatelessWidget {
+  const _LeaderboardNavIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const RadialGradient(
+          center: Alignment(-0.3, -0.3),
+          colors: [Color(0xFFFFF59D), GamePalette.goldFace, GamePalette.goldLip],
+        ),
+        border: Border.all(color: Colors.white, width: 2.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            offset: const Offset(0, 3),
+            blurRadius: 4,
+          ),
+        ],
+      ),
+      child: const Icon(
+        Icons.military_tech_rounded,
+        size: 28,
+        color: Color(0xFF6B3100),
       ),
     );
   }

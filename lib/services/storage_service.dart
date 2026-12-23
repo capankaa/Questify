@@ -10,7 +10,7 @@ class StorageService {
   static const String _accountsKey = 'karirquest_accounts_v1';
   static const String _sessionKey = 'karirquest_session_email_v1';
   static const String _profileKey = 'levelup_karier_profile_v2';
-  static const String _missionsPrefix = 'levelup_karier_missions_v4_';
+  static const String _missionsPrefix = 'levelup_karier_missions_v6_';
   static const String _postmortemsKey = 'levelup_karier_postmortems_v1';
 
   Future<List<UserProfile>> _loadAccounts() async {
@@ -124,7 +124,7 @@ class StorageService {
   }
 
   Future<List<Mission>> loadMissions({
-    CareerProfession profession = CareerProfession.uiux,
+    CareerProfession profession = CareerProfession.webDev,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final key = '$_missionsPrefix${profession.id}';
@@ -149,7 +149,7 @@ class StorageService {
 
   Future<void> saveMissions(
     List<Mission> missions, {
-    CareerProfession profession = CareerProfession.uiux,
+    CareerProfession profession = CareerProfession.webDev,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final key = '$_missionsPrefix${profession.id}';
@@ -158,7 +158,7 @@ class StorageService {
   }
 
   Future<List<Mission>> resetMissions({
-    CareerProfession profession = CareerProfession.uiux,
+    CareerProfession profession = CareerProfession.webDev,
   }) async {
     final initial = InitialData.getMissionsForProfession(profession);
     await saveMissions(initial, profession: profession);

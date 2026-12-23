@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../data/initial_data.dart';
-import '../theme/app_colors.dart';
-import 'illustrated_character.dart';
+import '../widgets/game_ui.dart';
+import '../widgets/illustrated_character.dart';
 
 class LevelUpDialog extends StatelessWidget {
   final int newLevel;
@@ -23,74 +24,92 @@ class LevelUpDialog extends StatelessWidget {
     final levelInfo = InitialData.getLevelInfo(completedCount);
 
     return Dialog(
-      backgroundColor: AppColors.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
+      backgroundColor: Colors.transparent,
+      child: GameChunkyCard(
+        color: const Color(0xFFFFFDF7),
+        borderColor: GamePalette.goldBright,
+        lipColor: GamePalette.goldLip,
+        borderWidth: 3.2,
+        radius: 28,
+        padding: const EdgeInsets.all(22),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
-                color: AppColors.goldSoft,
+                gradient: const LinearGradient(
+                  colors: [GamePalette.goldBright, GamePalette.goldFace],
+                ),
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: AppColors.gold.withValues(alpha: 0.4)),
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: const [
+                  BoxShadow(
+                    color: GamePalette.goldLip,
+                    offset: Offset(0, 3),
+                    blurRadius: 0,
+                  ),
+                ],
               ),
               child: Text(
-                'LEVEL UP! +$xpEarned XP',
-                style: AppTheme.spaceGrotesk(
-                  fontSize: 13,
+                'HEBAT! +$xpEarned KOIN 🪙',
+                style: GoogleFonts.fredoka(
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFFB45309),
+                  color: const Color(0xFF6B3100),
                 ),
               ),
             ),
-            const SizedBox(height: 18),
-            IllustratedCharacter(
-              characterId: characterId,
-              level: newLevel,
-              size: 112,
+            const SizedBox(height: 14),
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 112,
+                  height: 112,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        GamePalette.goldBright.withValues(alpha: 0.48),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+                IllustratedCharacter(
+                  characterId: characterId,
+                  level: newLevel,
+                  size: 102,
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              'LV. ${levelInfo.level} • ${levelInfo.title}',
-              textAlign: TextAlign.center,
-              style: AppTheme.spaceGrotesk(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: AppColors.indigo,
-              ),
+            const SizedBox(height: 12),
+            GameStrokeText(
+              'LV.${levelInfo.level} • ${levelInfo.title.toUpperCase()}',
+              fontSize: 18,
+              fillColor: GamePalette.tealTop,
+              strokeColor: GamePalette.navyDeep,
+              strokeWidth: 3.2,
             ),
             const SizedBox(height: 6),
             Text(
-              completedCount >= 15
-                  ? 'Selamat! Semua 15 tahap misi & 5 arena telah selesai. Kamu siap melamar kerja!'
-                  : 'Misi berhasil diselesaikan! Tahap berikutnya di peta telah terbuka.',
+              completedCount >= 45
+                  ? 'Selamat! Seluruh 45 misi di 5 level tema adventure telah selesai!'
+                  : 'Misi berhasil diselesaikan! Misi berikutnya di peta telah terbuka.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-                height: 1.45,
+              style: GoogleFonts.nunito(
+                fontSize: 13.2,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF475569),
+                height: 1.4,
               ),
             ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.indigo,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: const Text(
-                  'Lanjutkan Perjalanan',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
+            const SizedBox(height: 18),
+            GameGlossyButton(
+              label: 'LANJUT PETUALANGAN!',
+              icon: Icons.play_arrow_rounded,
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ],
         ),

@@ -1,4 +1,21 @@
 enum CareerProfession {
+  webDev(
+    id: 'web_dev',
+    title: 'Web Developer',
+    tagline: 'Bangun website modern, responsif, dan super cepat',
+    badgeLabel: 'WEB',
+  ),
+  mobileDev(
+    id: 'mobile_dev',
+    title: 'Mobile App Developer',
+    tagline: 'Rakit aplikasi Android & iOS yang mulus dan seru',
+    badgeLabel: 'MOBILE',
+  ),
+  gameDev(
+    id: 'game_dev',
+    title: 'Game Developer',
+    tagline: 'Ciptakan dunia, karakter, dan mekanika game impian',
+    badgeLabel: 'GAME',
   uiux(
     id: 'uiux',
     title: 'UI/UX',
@@ -17,6 +34,11 @@ enum CareerProfession {
     tagline: 'Olah data mentah menjadi insight & keputusan bisnis',
     badgeLabel: 'DATA',
   ),
+  uiux(
+    id: 'uiux',
+    title: 'UI/UX Designer',
+    tagline: 'Rancang pengalaman & antarmuka produk digital',
+    badgeLabel: 'UI/UX',
   cybersecurity(
     id: 'cybersecurity',
     title: 'Mobile App',
@@ -50,10 +72,23 @@ enum CareerProfession {
   ];
 
   static CareerProfession fromId(String? id) {
-    return CareerProfession.values.firstWhere(
-      (p) => p.id == id,
-      orElse: () => CareerProfession.uiux,
-    );
+    switch (id) {
+      case 'web_dev':
+      case 'programmer':
+        return CareerProfession.webDev;
+      case 'mobile_dev':
+      case 'qa_engineer':
+        return CareerProfession.mobileDev;
+      case 'game_dev':
+      case 'cybersecurity':
+        return CareerProfession.gameDev;
+      case 'data_analyst':
+        return CareerProfession.dataAnalyst;
+      case 'uiux':
+        return CareerProfession.uiux;
+      default:
+        return CareerProfession.webDev;
+    }
   }
 }
 
@@ -135,7 +170,9 @@ enum DailyGoal {
 
 class UserProfile {
   static const int starterCharacterId = 3; // Elf — karakter awal gratis
-  static const int starterCoins = 50;
+  static const int starterCoins = 150;
+  static const int maxEnergy = 5;
+  static const int starterGems = 30;
 
   final String email;
   final String password;
@@ -145,8 +182,12 @@ class UserProfile {
   final DailyGoal dailyGoal;
   final int characterId; // 0..5
   final int coins;
+  final int gems;
+  final int energy;
   final int leaderboardPoints;
   final List<int> unlockedCharacterIds;
+  final List<String> claimedAchievementIds;
+  final List<String> completedChallengeIds;
 
   const UserProfile({
     this.email = '',
@@ -157,11 +198,17 @@ class UserProfile {
     this.dailyGoal = DailyGoal.regular,
     this.characterId = starterCharacterId,
     this.coins = starterCoins,
+    this.gems = starterGems,
+    this.energy = maxEnergy,
     this.leaderboardPoints = 0,
     this.unlockedCharacterIds = const [starterCharacterId],
+    this.claimedAchievementIds = const [],
+    this.completedChallengeIds = const [],
   });
 
   bool isCharacterUnlocked(int id) => unlockedCharacterIds.contains(id);
+  bool isAchievementClaimed(String id) => claimedAchievementIds.contains(id);
+  bool isChallengeCompleted(String id) => completedChallengeIds.contains(id);
 
   UserProfile copyWith({
     String? email,
@@ -172,8 +219,12 @@ class UserProfile {
     DailyGoal? dailyGoal,
     int? characterId,
     int? coins,
+    int? gems,
+    int? energy,
     int? leaderboardPoints,
     List<int>? unlockedCharacterIds,
+    List<String>? claimedAchievementIds,
+    List<String>? completedChallengeIds,
   }) {
     return UserProfile(
       email: email ?? this.email,
@@ -184,8 +235,14 @@ class UserProfile {
       dailyGoal: dailyGoal ?? this.dailyGoal,
       characterId: characterId ?? this.characterId,
       coins: coins ?? this.coins,
+      gems: gems ?? this.gems,
+      energy: energy ?? this.energy,
       leaderboardPoints: leaderboardPoints ?? this.leaderboardPoints,
       unlockedCharacterIds: unlockedCharacterIds ?? this.unlockedCharacterIds,
+      claimedAchievementIds:
+          claimedAchievementIds ?? this.claimedAchievementIds,
+      completedChallengeIds:
+          completedChallengeIds ?? this.completedChallengeIds,
     );
   }
 
@@ -198,8 +255,12 @@ class UserProfile {
     'dailyGoalMinutes': dailyGoal.minutes,
     'characterId': characterId,
     'coins': coins,
+    'gems': gems,
+    'energy': energy,
     'leaderboardPoints': leaderboardPoints,
     'unlockedCharacterIds': unlockedCharacterIds,
+    'claimedAchievementIds': claimedAchievementIds,
+    'completedChallengeIds': completedChallengeIds,
   };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
@@ -216,6 +277,16 @@ class UserProfile {
       unlocked.add(savedChar);
     }
 
+    final rawClaimed = json['claimedAchievementIds'];
+    final claimed = rawClaimed is List
+        ? rawClaimed.whereType<String>().toSet().toList()
+        : <String>[];
+
+    final rawChallenges = json['completedChallengeIds'];
+    final completedChallenges = rawChallenges is List
+        ? rawChallenges.whereType<String>().toSet().toList()
+        : <String>[];
+
     return UserProfile(
       email: json['email'] as String? ?? '',
       password: json['password'] as String? ?? '',
@@ -227,8 +298,12 @@ class UserProfile {
       dailyGoal: DailyGoal.fromMinutes(json['dailyGoalMinutes'] as int?),
       characterId: savedChar,
       coins: json['coins'] as int? ?? starterCoins,
+      gems: json['gems'] as int? ?? starterGems,
+      energy: (json['energy'] as int? ?? maxEnergy).clamp(0, maxEnergy),
       leaderboardPoints: json['leaderboardPoints'] as int? ?? 0,
       unlockedCharacterIds: unlocked,
+      claimedAchievementIds: claimed,
+      completedChallengeIds: completedChallenges,
     );
   }
 }

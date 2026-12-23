@@ -1,76 +1,37 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../data/arena_themes.dart';
+import '../data/mission_expansion.dart';
 import '../models/mission.dart';
 import '../models/user_profile.dart';
-import '../theme/app_colors.dart';
+import 'game_ui.dart';
+import 'illustrated_character.dart';
+import 'level_atmosphere_overlay.dart';
 
-enum _NodeShape { hexagon, diamond, shield, circle }
-
-class _ProfessionMapConfig {
-  final List<double> xOffsets;
-  final List<int> biomeOrder; // 5 indices from bottom Arena 1 -> top Arena 5
-  final _NodeShape nodeShape;
-  final bool angularTrail;
-
-  const _ProfessionMapConfig({
-    required this.xOffsets,
-    required this.biomeOrder,
-    required this.nodeShape,
-    this.angularTrail = false,
-  });
-
-  static _ProfessionMapConfig forProfession(CareerProfession profession) {
-    switch (profession) {
-      case CareerProfession.uiux:
-        return const _ProfessionMapConfig(
-          xOffsets: [0.42, -0.45, 0.08, -0.42, 0.44],
-          biomeOrder: [0, 1, 2, 3, 4],
-          nodeShape: _NodeShape.hexagon,
-        );
-      case CareerProfession.programmer:
-        return const _ProfessionMapConfig(
-          xOffsets: [-0.54, 0.54, -0.54, 0.54, 0.0],
-          biomeOrder: [1, 3, 2, 0, 4],
-          nodeShape: _NodeShape.diamond,
-          angularTrail: true,
-        );
-      case CareerProfession.dataAnalyst:
-        return const _ProfessionMapConfig(
-          xOffsets: [0.0, 0.56, 0.0, -0.56, 0.0],
-          biomeOrder: [2, 0, 1, 3, 4],
-          nodeShape: _NodeShape.shield,
-        );
-      case CareerProfession.cybersecurity:
-        return const _ProfessionMapConfig(
-          xOffsets: [-0.50, -0.14, 0.48, 0.14, 0.0],
-          biomeOrder: [3, 2, 1, 0, 4],
-          nodeShape: _NodeShape.shield,
-        );
-      case CareerProfession.qaEngineer:
-        return const _ProfessionMapConfig(
-          xOffsets: [0.46, -0.34, 0.36, -0.44, 0.0],
-          biomeOrder: [2, 3, 0, 1, 4],
-          nodeShape: _NodeShape.circle,
-        );
-    }
-  }
-}
-
+/// Full-bleed winding Adventure Map displaying 1 Arena with 5 distinct themed
+/// Levels climbing from Level 1 (5 misi) at the bottom up to Level 5 (13 misi)
+/// at the top sky castle (total 45 circular glossy nodes with 3 stars under),
+/// rendered in the exact clean 2D flat-vector style of the loading screen.
 class SkillMapPath extends StatefulWidget {
   final CareerProfession profession;
   final List<Mission> missions;
   final int currentLevel;
   final int characterId;
   final ValueChanged<Mission> onTapMission;
+  final ValueChanged<Map<int, double>>? onLevelOffsetsReady;
+  final ValueChanged<double>? onActiveNodeOffsetReady;
 
   const SkillMapPath({
     super.key,
-    this.profession = CareerProfession.uiux,
+    this.profession = CareerProfession.webDev,
     required this.missions,
     required this.currentLevel,
     required this.characterId,
     required this.onTapMission,
+    this.onLevelOffsetsReady,
+    this.onActiveNodeOffsetReady,
   });
 
   @override
@@ -82,18 +43,20 @@ class _SkillMapPathState extends State<SkillMapPath>
   late final AnimationController _bounceController;
   late final Animation<double> _bounceAnim;
 
-  // Generous arena height so banner & 3 nodes never overlap
-  static const double _arenaHeight = 472.0;
-  static const double _blendOverlap = 128.0; // Smooth vertical crossfade between arenas
+  static const double _nodeStepY = 104.0;
+  static const double _levelHeaderSpace = 112.0;
+  static const double _levelBottomPadding = 76.0;
+  static const double _summitHeaderHeight = 220.0;
+  static const double _blendOverlap = 210.0;
 
   @override
   void initState() {
     super.initState();
     _bounceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 950),
     )..repeat(reverse: true);
-    _bounceAnim = Tween<double>(begin: 0, end: -6).animate(
+    _bounceAnim = Tween<double>(begin: 0, end: -7).animate(
       CurvedAnimation(parent: _bounceController, curve: Curves.easeInOut),
     );
   }
@@ -104,290 +67,523 @@ class _SkillMapPathState extends State<SkillMapPath>
     super.dispose();
   }
 
+  double _heightForLevel(int missionCount) {
+    return _levelHeaderSpace + (missionCount * _nodeStepY) + _levelBottomPadding;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.missions.isEmpty) return const SizedBox.shrink();
 
-    final config = _ProfessionMapConfig.forProfession(widget.profession);
-    final topToBottom = widget.missions.reversed.toList();
-    final totalHeight = 5 * _arenaHeight;
+    // Group missions by level (arenaIndex 0..4)
+    final missionsByLevel = <int, List<Mission>>{};
+    for (final m in widget.missions) {
+      missionsByLevel.putIfAbsent(m.arenaIndex.clamp(0, 4), () => []).add(m);
+    }
+    for (final list in missionsByLevel.values) {
+      list.sort((a, b) => a.order.compareTo(b.order));
+    }
+
+    // Compute vertical band tops from top (Level 5, arenaIndex 4) to bottom (Level 1, arenaIndex 0)
+    // Reserve generous Summit Peak area at the very top above Mission 45!
+    final bandTops = <int, double>{};
+    final bandHeights = <int, double>{};
+    double cursorY = _summitHeaderHeight;
+
+    for (var lvl = 4; lvl >= 0; lvl--) {
+      final count = (missionsByLevel[lvl]?.length ??
+          MissionExpansion.missionsPerLevel[lvl]);
+      final h = _heightForLevel(count);
+      bandTops[lvl] = cursorY;
+      bandHeights[lvl] = h;
+      cursorY += h;
+    }
+    final totalHeight = cursorY + 130.0; // space for floating bottom navbar
+
+    // Report level offsets for MAP quick-jump sheet
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.onLevelOffsetsReady?.call(Map<int, double>.from(bandTops));
+    });
+
+    final mapStyle = CareerMapStyle.forProfession(widget.profession);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final nodeSize = (width * 0.135).clamp(42.0, 56.0);
         final centerX = width / 2;
-        final maxSwing = (width * 0.28).clamp(32.0, 96.0);
+        final maxSwing = (width * mapStyle.pathSwingRatio).clamp(48.0, 102.0);
+        const nodeDiameter = 60.0;
 
-        final points = <Offset>[];
-        for (var i = 0; i < topToBottom.length; i++) {
-          final mission = topToBottom[i];
-          final missionIndex = widget.missions.length - 1 - i;
-          final offsetFactor =
-              config.xOffsets[missionIndex % config.xOffsets.length];
-          final x = centerX + offsetFactor * maxSwing;
-
-          // Position each node inside its Arena band with clear margin below the Arena Banner
-          final arenaBandIndex = 4 - mission.arenaIndex; // 0 = top (Arena 5)
-          final arenaTop = arenaBandIndex * _arenaHeight;
-          final localIndex = 3 - mission.partOrder; // 0 = top (.3), 1 = mid (.2), 2 = bot (.1)
-          final y = arenaTop + 122.0 + (localIndex * 130.0);
-          points.add(Offset(x, y));
+        // Calculate every mission node's position in top-to-bottom order
+        final allNodes = <_PositionedNode>[];
+        double? activeNodeY;
+        for (var lvl = 4; lvl >= 0; lvl--) {
+          final list = missionsByLevel[lvl] ?? const <Mission>[];
+          final reversed = list.reversed.toList();
+          final top = bandTops[lvl]!;
+          for (var i = 0; i < reversed.length; i++) {
+            final mission = reversed[i];
+            final wave = math.sin(
+              (mission.order * mapStyle.pathFrequency) +
+                  (lvl * 0.8) +
+                  (widget.profession.index * 1.1),
+            );
+            final x = centerX + (wave * maxSwing);
+            final y = top + _levelHeaderSpace + (i * _nodeStepY) + 30.0;
+            allNodes.add(_PositionedNode(mission: mission, point: Offset(x, y)));
+            if (mission.status == MissionStatus.active) {
+              activeNodeY = y;
+            }
+          }
         }
 
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: SizedBox(
-            height: totalHeight,
-            width: width,
-            child: Stack(
-              clipBehavior: Clip.hardEdge,
-              children: [
-                // 5 Stacked 3D Stylized Game Arena Backgrounds (unique world design per profession!)
-                for (var b = 4; b >= 0; b--)
-                  _buildArenaBackground(
-                    arena: ArenaThemes.forProfession(widget.profession, 4 - b),
-                    top: b * _arenaHeight,
-                    width: width,
-                    isFirst: b == 0,
-                    isLast: b == 4,
-                    flipVertically:
-                        widget.profession != CareerProfession.uiux && b.isOdd,
-                  ),
+        if (activeNodeY != null) {
+          final targetY = activeNodeY;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            widget.onActiveNodeOffsetReady?.call(targetY);
+          });
+        }
 
-                // Soft atmospheric mist/cloud veil smoothing the biome transitions
-                for (var seam = 1; seam < 5; seam++)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: seam * _arenaHeight - 56,
-                    height: 112,
-                    child: IgnorePointer(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.white.withValues(alpha: 0.0),
-                              Colors.white.withValues(alpha: 0.30),
-                              Colors.white.withValues(alpha: 0.0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                // Glowing dashed/circuit trail connector joining the 15 mission nodes
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _GlowingTrailPainter(
-                      points: points,
-                      missionsTopToBottom: topToBottom,
-                      angularTrail: config.angularTrail,
+        return SizedBox(
+          width: width,
+          height: totalHeight,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Career-specific fallback gradient behind top/bottom edges
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        mapStyle.fallbackTopColor,
+                        mapStyle.fallbackBottomColor,
+                      ],
                     ),
                   ),
                 ),
+              ),
 
-                // Sleek translucent Arena Title Banners
-                for (var b = 0; b < 5; b++)
-                  _buildArenaHeaderBanner(
-                    arena: ArenaThemes.forProfession(widget.profession, 4 - b),
-                    top: b * _arenaHeight + 14,
-                  ),
+              // 5 Stacked crisp illustrated level bands with smooth double-feathered overlaps (zero hard seams!)
+              for (var lvl = 0; lvl <= 4; lvl++)
+                _buildBiomeBackground(
+                  arena: ArenaThemes.forProfession(widget.profession, lvl),
+                  mapStyle: mapStyle,
+                  top: lvl == 4 ? 0.0 : bandTops[lvl]! - (_blendOverlap * 0.45),
+                  height: (lvl == 4
+                          ? bandHeights[lvl]! + bandTops[lvl]!
+                          : bandHeights[lvl]!) +
+                      (lvl == 0 ? 150.0 : _blendOverlap * 0.90),
+                  width: width,
+                  fadeTop: lvl != 4,
+                  fadeBottom: lvl != 0,
+                  levelIdx: lvl,
+                ),
 
-                // 3D Mission Nodes (shape adapts per profession!)
-                for (var i = 0; i < topToBottom.length; i++)
-                  _buildNodeItem(
-                    mission: topToBottom[i],
-                    arena: ArenaThemes.forProfession(
-                      widget.profession,
-                      topToBottom[i].arenaIndex,
+              // ONE continuous, seamless Time-of-Day atmosphere gradient across the entire map
+              // (eliminates any horizontal color seam between levels!)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0.0, 0.22, 0.48, 0.74, 1.0],
+                        colors: [
+                          const Color(0xFF1E1B4B).withValues(alpha: 0.36), // Summit Starlight
+                          const Color(0xFF6366F1).withValues(alpha: 0.16), // Dusk
+                          const Color(0xFFF59E0B).withValues(alpha: 0.10), // Golden Hour
+                          const Color(0xFF38BDF8).withValues(alpha: 0.04), // Crisp Midday
+                          const Color(0xFFFFFFFF).withValues(alpha: 0.08), // Morning Dew
+                        ],
+                      ),
                     ),
-                    nodeShape: config.nodeShape,
-                    point: points[i],
-                    maxWidth: width,
-                    nodeSize: nodeSize,
                   ),
-              ],
-            ),
+                ),
+              ),
+
+              // Grand Summit Peak landmark right above Mission 45!
+              _buildSummitPeak(
+                width: width,
+                arena: ArenaThemes.forProfession(widget.profession, 4),
+              ),
+
+              // Career-styled winding path connecting all 45 nodes
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _AdventureTrailPainter(
+                    nodes: allNodes,
+                    mapStyle: mapStyle,
+                  ),
+                ),
+              ),
+
+              // Floating Level Theme Gate Banners (Level 1..5)
+              for (var lvl = 4; lvl >= 0; lvl--)
+                _buildLevelBanner(
+                  arena: ArenaThemes.forProfession(widget.profession, lvl),
+                  levelNumber: lvl + 1,
+                  missionCount: missionsByLevel[lvl]?.length ??
+                      MissionExpansion.missionsPerLevel[lvl],
+                  completedCount: (missionsByLevel[lvl] ?? const [])
+                      .where((m) => m.status == MissionStatus.completed)
+                      .length,
+                  top: bandTops[lvl]! + 16,
+                ),
+
+              // 45 Glossy 3D Mission Nodes (unique color & shape per career!) + 3 Stars
+              for (final item in allNodes)
+                _buildMissionNode(
+                  item: item,
+                  mapStyle: mapStyle,
+                  maxWidth: width,
+                  nodeSize: nodeDiameter,
+                ),
+            ],
           ),
         );
       },
     );
   }
 
-  Widget _buildArenaBackground({
-    required ArenaTheme arena,
-    required double top,
+  Widget _buildSummitPeak({
     required double width,
-    required bool isFirst,
-    required bool isLast,
-    bool flipVertically = false,
+    required ArenaTheme arena,
   }) {
-    final extraBottom = isLast ? 0.0 : _blendOverlap;
-    final totalH = _arenaHeight + extraBottom;
-    final fadeFraction = isLast ? 0.0 : (extraBottom / totalH);
+    final peakCompleted = widget.missions.isNotEmpty &&
+        widget.missions.last.status == MissionStatus.completed;
 
-    Widget imageWidget = Image.asset(
-      arena.imageAsset,
-      fit: BoxFit.cover,
-      alignment: isFirst ? Alignment.topCenter : Alignment.center,
-      errorBuilder: (_, _, _) => Container(color: arena.groundColor),
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: 0,
+      height: _summitHeaderHeight + 40,
+      child: IgnorePointer(
+        child: Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            // Soft golden-violet summit sky glow behind the final peak
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.2),
+                    radius: 0.9,
+                    colors: [
+                      const Color(0xFFFFF59D).withValues(alpha: 0.42),
+                      arena.accentColor.withValues(alpha: 0.20),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Crisp castle silhouette crowning the summit (matches splash screen!)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 24,
+              height: 132,
+              child: Opacity(
+                opacity: 0.34,
+                child: Image.asset(
+                  'assets/images/splash/castle.png',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.bottomCenter,
+                  filterQuality: FilterQuality.high,
+                ),
+              ),
+            ),
+            // Floating Summit Trophy / Crown Banner right above Mission 45
+            Positioned(
+              top: 76,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 62,
+                    height: 62,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const RadialGradient(
+                        center: Alignment(-0.3, -0.3),
+                        colors: [
+                          Color(0xFFFFFBEB),
+                          GamePalette.goldBright,
+                          GamePalette.goldFace,
+                        ],
+                      ),
+                      border: Border.all(color: Colors.white, width: 3.2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: GamePalette.goldBright.withValues(alpha: 0.65),
+                          blurRadius: 22,
+                          spreadRadius: 4,
+                        ),
+                        const BoxShadow(
+                          color: GamePalette.goldLip,
+                          offset: Offset(0, 4),
+                          blurRadius: 0,
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      peakCompleted
+                          ? Icons.workspace_premium_rounded
+                          : Icons.flag_rounded,
+                      color: const Color(0xFF6B3100),
+                      size: 32,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
+                      ),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: GamePalette.goldBright,
+                        width: 2.2,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: GamePalette.navyOutline,
+                          offset: Offset(0, 3),
+                          blurRadius: 0,
+                        ),
+                      ],
+                    ),
+                    child: const GameStrokeText(
+                      '★ PUNCAK JUARA • MISI 45 ★',
+                      fontSize: 12.5,
+                      fillColor: GamePalette.goldBright,
+                      strokeColor: Color(0xFF0F172A),
+                      strokeWidth: 2.6,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBiomeBackground({
+    required ArenaTheme arena,
+    required CareerMapStyle mapStyle,
+    required double top,
+    required double height,
+    required double width,
+    required bool fadeTop,
+    required bool fadeBottom,
+    required int levelIdx,
+  }) {
+    final safeIdx = levelIdx.clamp(0, mapStyle.levelAssets.length - 1);
+    final assetPath = mapStyle.levelAssets[safeIdx];
+    final tileHeight = (width * (16 / 9)).clamp(620.0, 900.0);
+    final segmentCount = (height / (tileHeight * 0.78)).ceil().clamp(1, 5);
+
+    // Build seamless vertical overlapping segments (NEVER repeatY hard tiling!)
+    Widget stackedArt = Stack(
+      fit: StackFit.expand,
+      children: [
+        for (var s = 0; s < segmentCount; s++)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: s * (tileHeight * 0.78),
+            height: tileHeight,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) {
+                return LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    s == 0 ? Colors.white : Colors.transparent,
+                    Colors.white,
+                    Colors.white,
+                    s == segmentCount - 1 ? Colors.white : Colors.transparent,
+                  ],
+                  stops: [
+                    0.0,
+                    s == 0 ? 0.0 : 0.22,
+                    s == segmentCount - 1 ? 1.0 : 0.78,
+                    1.0,
+                  ],
+                ).createShader(rect);
+              },
+              child: Transform.flip(
+                flipX: (levelIdx + s).isOdd,
+                child: Image.asset(
+                  assetPath,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  filterQuality: FilterQuality.high,
+                  errorBuilder: (_, _, _) =>
+                      Container(color: arena.groundColor),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
 
-    if (flipVertically) {
-      imageWidget = Transform.flip(flipY: true, child: imageWidget);
-    }
-
-    final maskedImage = isLast
-        ? imageWidget
-        : ShaderMask(
+    final Widget featheredBand = (fadeTop || fadeBottom)
+        ? ShaderMask(
             blendMode: BlendMode.dstIn,
             shaderCallback: (rect) {
               return LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: const [
+                colors: [
+                  fadeTop ? Colors.transparent : Colors.white,
                   Colors.white,
                   Colors.white,
-                  Colors.transparent,
+                  fadeBottom ? Colors.transparent : Colors.white,
                 ],
-                stops: [0.0, (1.0 - fadeFraction).clamp(0.4, 0.9), 1.0],
+                stops: [
+                  0.0,
+                  fadeTop ? 0.14 : 0.0,
+                  fadeBottom ? 0.86 : 1.0,
+                  1.0,
+                ],
               ).createShader(rect);
             },
-            child: imageWidget,
-          );
+            child: stackedArt,
+          )
+        : stackedArt;
 
     return Positioned(
       left: 0,
       top: top,
       width: width,
-      height: totalH,
+      height: height,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          maskedImage,
-          if (isFirst || isLast)
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: isFirst ? 0.16 : 0.0),
-                    Colors.transparent,
-                    Colors.black.withValues(alpha: isLast ? 0.18 : 0.0),
-                  ],
-                  stops: const [0.0, 0.25, 1.0],
-                ),
-              ),
-            ),
+          featheredBand,
+          LevelAtmosphereOverlay(
+            levelIndex: safeIdx,
+            accentColor: arena.accentColor,
+            seed: widget.profession.index + 1,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildArenaHeaderBanner({
+  Widget _buildLevelBanner({
     required ArenaTheme arena,
+    required int levelNumber,
+    required int missionCount,
+    required int completedCount,
     required double top,
   }) {
+    final isDone = completedCount >= missionCount && missionCount > 0;
     return Positioned(
-      left: 16,
-      right: 16,
+      left: 62,
+      right: 62,
       top: top,
       child: Center(
         child: Container(
-          padding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
+          padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
               colors: [
+                arena.hillColor,
                 arena.accentColor,
                 arena.hillDarkColor,
-                const Color(0xFF0F172A).withValues(alpha: 0.92),
               ],
-              stops: const [0.0, 0.55, 1.0],
             ),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: const Color(0xFFFDE047),
-              width: 2.0,
+              color: isDone ? GamePalette.goldBright : Colors.white,
+              width: 2.6,
             ),
             boxShadow: [
               BoxShadow(
-                color: arena.hillDarkColor,
+                color: GamePalette.navyOutline.withValues(alpha: 0.65),
                 offset: const Offset(0, 4),
                 blurRadius: 0,
               ),
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.32),
-                blurRadius: 14,
-                offset: const Offset(0, 7),
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 10,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 3D Gold-trimmed Emblem Badge
               Container(
-                width: 32,
-                height: 32,
+                width: 30,
+                height: 30,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: const RadialGradient(
-                    center: Alignment(-0.3, -0.35),
+                    center: Alignment(-0.3, -0.3),
                     colors: [
-                      Color(0xFFFEF08A),
-                      Color(0xFFF59E0B),
-                      Color(0xFFB45309),
+                      Color(0xFFFFF59D),
+                      GamePalette.goldFace,
+                      GamePalette.goldLip,
                     ],
                   ),
-                  border: Border.all(color: Colors.white, width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.28),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(color: Colors.white, width: 1.8),
                 ),
                 child: Icon(arena.icon, size: 17, color: Colors.white),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Flexible(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      arena.subtitle.toUpperCase(),
+                      'LEVEL $levelNumber • ${_zoneTagFor(levelNumber)} • $completedCount/$missionCount MISI',
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTheme.spaceGrotesk(
-                        fontSize: 9,
+                      style: GoogleFonts.fredoka(
+                        fontSize: 9.0,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFFFEF08A),
+                        letterSpacing: 0.35,
+                        color: const Color(0xFFFFF59D),
+                        height: 1.0,
                       ),
                     ),
+                    const SizedBox(height: 1),
                     Text(
                       arena.name,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTheme.displayHeading(
-                        fontSize: 15,
+                      style: GoogleFonts.fredoka(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
                         color: Colors.white,
+                        shadows: const [
+                          Shadow(
+                            color: Colors.black54,
+                            offset: Offset(0, 1.5),
+                            blurRadius: 1,
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.auto_awesome_rounded,
-                size: 14,
-                color: const Color(0xFFFDE047).withValues(alpha: 0.9),
               ),
             ],
           ),
@@ -396,14 +592,24 @@ class _SkillMapPathState extends State<SkillMapPath>
     );
   }
 
-  Widget _buildNodeItem({
-    required Mission mission,
-    required ArenaTheme arena,
-    required _NodeShape nodeShape,
-    required Offset point,
+  String _zoneTagFor(int levelNumber) {
+    return switch (levelNumber) {
+      1 => 'PAGI CERAH',
+      2 => 'SIANG SEGAR',
+      3 => 'SORE EMAS',
+      4 => 'SENJA AJAIB',
+      _ => 'PUNCAK BINTANG',
+    };
+  }
+
+  Widget _buildMissionNode({
+    required _PositionedNode item,
+    required CareerMapStyle mapStyle,
     required double maxWidth,
     required double nodeSize,
   }) {
+    final mission = item.mission;
+    final point = item.point;
     final isLocked = mission.status == MissionStatus.locked;
     final isActive = mission.status == MissionStatus.active;
     final isCompleted = mission.status == MissionStatus.completed;
@@ -411,137 +617,91 @@ class _SkillMapPathState extends State<SkillMapPath>
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // Active Bouncing Callout Pill with Mascot Avatar Icon
+        // Bouncing Chibi Hero + playful "PLAY" sign on active node (just like reference image!)
         if (isActive)
           AnimatedBuilder(
             animation: _bounceAnim,
             builder: (context, child) {
+              final placeRight = point.dx < maxWidth * 0.52;
               return Positioned(
-                left: (point.dx - 46).clamp(6.0, maxWidth - 98),
-                top: point.dy - nodeSize / 2 - 38 + _bounceAnim.value,
+                left: placeRight
+                    ? point.dx + nodeSize * 0.46
+                    : (point.dx - nodeSize * 0.46 - 58).clamp(8.0, maxWidth - 68),
+                top: point.dy - 40 + _bounceAnim.value,
                 child: child!,
               );
             },
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 4,
-                    horizontal: 9,
+            child: IgnorePointer(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IllustratedCharacter(
+                    characterId: widget.characterId,
+                    level: mission.level,
+                    size: 52,
                   ),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [arena.accentColor, arena.hillDarkColor],
-                    ),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: Colors.white, width: 1.8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: arena.accentColor.withValues(alpha: 0.55),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
+                  Transform.rotate(
+                    angle: -0.08,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ClipOval(
-                        child: Image.asset(
-                          'assets/images/mascot_icon.png',
-                          width: 15,
-                          height: 15,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const Icon(
-                            Icons.bolt_rounded,
-                            size: 13,
-                            color: Colors.white,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFF66B2), Color(0xFF9333EA)],
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: GamePalette.goldBright,
+                          width: 1.8,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: GamePalette.navyOutline,
+                            offset: Offset(0, 2.5),
+                            blurRadius: 0,
                           ),
-                        ),
+                        ],
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'MULAI!',
-                        style: AppTheme.spaceGrotesk(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
+                      child: const GameStrokeText(
+                        'PLAY!',
+                        fontSize: 9.5,
+                        fillColor: Color(0xFFFFF566),
+                        strokeColor: Color(0xFF3B0764),
+                        strokeWidth: 2.5,
                       ),
-                    ],
+                    ),
                   ),
-                ),
-                CustomPaint(
-                  size: const Size(10, 5),
-                  painter: _BubblePointerPainter(color: Colors.white),
-                ),
-              ],
-            ),
-          )
-        else
-          // Tiny 3 Stars above completed / locked hex gems
-          Positioned(
-            left: (point.dx - 26).clamp(4.0, maxWidth - 56),
-            top: point.dy - nodeSize / 2 - 15,
-            child: SizedBox(
-              width: 52,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(3, (starIdx) {
-                  return Icon(
-                    Icons.star_rounded,
-                    size: starIdx == 1 ? 14 : 11,
-                    color: isCompleted
-                        ? const Color(0xFFFDE047)
-                        : Colors.white.withValues(alpha: 0.5),
-                  );
-                }),
+                ],
               ),
             ),
           ),
 
-        // Sleek 3D Mission Node (shape adapts per profession!)
+        // Glossy 3D Mission Button styled uniquely per career
         Positioned(
           left: point.dx - nodeSize / 2,
           top: point.dy - nodeSize / 2,
-          child: _HexGemNode(
+          child: _GlossyCircularNode(
             size: nodeSize,
-            mission: mission,
-            arena: arena,
-            nodeShape: nodeShape,
+            number: mission.missionNumber,
+            mapStyle: mapStyle,
+            isLocked: isLocked,
+            isActive: isActive,
+            isCompleted: isCompleted,
             onTap: isLocked ? null : () => widget.onTapMission(mission),
           ),
         ),
 
-        // Minimal stage number chip tucked neatly under each gem (e.g. 1.1, 1.2)
+        // 3 Golden/Empty Glossy Stars tucked neatly UNDERNEATH each circular node
         Positioned(
-          left: (point.dx - 20).clamp(4.0, maxWidth - 44),
-          top: point.dy + nodeSize / 2 + 5,
-          child: Container(
-            width: 40,
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.68),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: isActive
-                    ? arena.accentColor
-                    : isCompleted
-                    ? const Color(0xFFFDE047)
-                    : Colors.white.withValues(alpha: 0.35),
-                width: 1,
-              ),
-            ),
-            child: Text(
-              '${mission.groupOrder}.${mission.partOrder}',
-              textAlign: TextAlign.center,
-              style: AppTheme.spaceGrotesk(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
+          left: point.dx - 32,
+          top: point.dy + nodeSize / 2 - 4,
+          width: 64,
+          child: Center(
+            child: GameNodeStars(
+              stars: isCompleted ? mission.stars.clamp(1, 3) : 0,
+              starSize: 15,
             ),
           ),
         ),
@@ -550,297 +710,234 @@ class _SkillMapPathState extends State<SkillMapPath>
   }
 }
 
-class _BubblePointerPainter extends CustomPainter {
-  final Color color;
+class _PositionedNode {
+  final Mission mission;
+  final Offset point;
 
-  _BubblePointerPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width / 2, size.height)
-      ..lineTo(size.width, 0)
-      ..close();
-    canvas.drawPath(path, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(covariant _BubblePointerPainter oldDelegate) => false;
+  const _PositionedNode({required this.mission, required this.point});
 }
 
-class _HexGemNode extends StatelessWidget {
+class _GlossyCircularNode extends StatefulWidget {
   final double size;
-  final Mission mission;
-  final ArenaTheme arena;
-  final _NodeShape nodeShape;
+  final int number;
+  final CareerMapStyle mapStyle;
+  final bool isLocked;
+  final bool isActive;
+  final bool isCompleted;
   final VoidCallback? onTap;
 
-  const _HexGemNode({
+  const _GlossyCircularNode({
     required this.size,
-    required this.mission,
-    required this.arena,
-    required this.nodeShape,
+    required this.number,
+    required this.mapStyle,
+    required this.isLocked,
+    required this.isActive,
+    required this.isCompleted,
     this.onTap,
   });
 
   @override
+  State<_GlossyCircularNode> createState() => _GlossyCircularNodeState();
+}
+
+class _GlossyCircularNodeState extends State<_GlossyCircularNode> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    final isLocked = mission.status == MissionStatus.locked;
-    final isActive = mission.status == MissionStatus.active;
-    final isCompleted = mission.status == MissionStatus.completed;
-
-    final topColor = isCompleted
-        ? const Color(0xFFF59E0B)
-        : isActive
-        ? arena.accentColor
-        : const Color(0xFF64748B);
-
-    final lightColor = isCompleted
-        ? const Color(0xFFFEF08A)
-        : isActive
-        ? arena.hillColor
-        : const Color(0xFF94A3B8);
-
-    final lipColor = isCompleted
-        ? const Color(0xFF92400E)
-        : isActive
-        ? arena.hillDarkColor
-        : const Color(0xFF1E293B);
-
-    final iconData = isCompleted
-        ? Icons.check_rounded
-        : isActive
-        ? Icons.play_arrow_rounded
-        : Icons.lock_rounded;
+    final enabled = widget.onTap != null;
+    final style = widget.mapStyle;
+    final topColor = widget.isLocked
+        ? const Color(0xFF94A3B8)
+        : widget.isActive
+        ? Color.lerp(style.nodeTopColor, Colors.white, 0.22)!
+        : style.nodeTopColor;
+    final midColor = widget.isLocked
+        ? const Color(0xFF64748B)
+        : style.nodeMidColor;
+    final lipColor = widget.isLocked
+        ? const Color(0xFF334155)
+        : style.nodeLipColor;
+    final borderRadius = BorderRadius.circular(
+      style.nodeRadiusFactor >= 0.99
+          ? 999
+          : (widget.size * 0.42 * style.nodeRadiusFactor + 6),
+    );
 
     return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: size,
-        height: size + 5,
-        child: Stack(
-          alignment: Alignment.topCenter,
-          children: [
-            // Soft outer glow on active gem
-            if (isActive)
-              Positioned.fill(
+      onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+      onTapUp: enabled
+          ? (_) {
+              setState(() => _pressed = false);
+              widget.onTap?.call();
+            }
+          : null,
+      onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+      child: AnimatedScale(
+        scale: _pressed ? 0.90 : 1.0,
+        duration: const Duration(milliseconds: 95),
+        child: SizedBox(
+          width: widget.size,
+          height: widget.size * 0.84 + 8,
+          child: Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              // Active golden glowing aura
+              if (widget.isActive)
+                Positioned(
+                  top: -2,
+                  child: Container(
+                    width: widget.size + 4,
+                    height: widget.size * 0.84 + 8,
+                    decoration: BoxDecoration(
+                      borderRadius: borderRadius,
+                      boxShadow: [
+                        BoxShadow(
+                          color: GamePalette.goldBright.withValues(alpha: 0.72),
+                          blurRadius: 16,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+              // 3D cylindrical/chip bottom lip
+              Positioned(
+                top: 7,
                 child: Container(
+                  width: widget.size,
+                  height: widget.size * 0.78,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: arena.accentColor.withValues(alpha: 0.65),
-                        blurRadius: 16,
-                        spreadRadius: 2,
-                      ),
-                    ],
+                    color: lipColor,
+                    borderRadius: borderRadius,
+                    border: Border.all(
+                      color: GamePalette.navyOutline,
+                      width: 2.2,
+                    ),
                   ),
                 ),
               ),
-            // 3D Bottom Extrusion Lip
-            Positioned(
-              top: 5,
-              child: CustomPaint(
-                size: Size(size, size),
-                painter: _HexagonPainter(
-                  nodeShape: nodeShape,
-                  fillColor: lipColor,
-                  borderColor: Colors.transparent,
+
+              // Top glossy node face
+              Container(
+                width: widget.size,
+                height: widget.size * 0.78,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [topColor, midColor],
+                  ),
+                  borderRadius: borderRadius,
+                  border: Border.all(
+                    color: widget.isActive
+                        ? GamePalette.goldBright
+                        : Colors.white,
+                    width: widget.isActive ? 2.8 : 2.1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.25),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Specular gloss oval on top half
+                    Positioned(
+                      top: 3,
+                      child: Container(
+                        width: widget.size * 0.68,
+                        height: widget.size * 0.22,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          color: Colors.white.withValues(alpha: 0.34),
+                        ),
+                      ),
+                    ),
+                    widget.isLocked
+                        ? const Icon(
+                            Icons.lock_rounded,
+                            size: 20,
+                            color: Colors.white,
+                          )
+                        : GameStrokeText(
+                            '${widget.number}',
+                            fontSize: 19,
+                            fillColor: Colors.white,
+                            strokeColor: style.nodeStrokeColor,
+                            strokeWidth: 3.4,
+                          ),
+                  ],
                 ),
               ),
-            ),
-            // Main 3D Glossy Node Face
-            CustomPaint(
-              size: Size(size, size),
-              painter: _HexagonPainter(
-                nodeShape: nodeShape,
-                fillColor: topColor,
-                highlightColor: lightColor,
-                borderColor: isCompleted
-                    ? const Color(0xFFFEF08A)
-                    : isActive
-                    ? Colors.white
-                    : Colors.white.withValues(alpha: 0.5),
-              ),
-            ),
-            Positioned.fill(
-              bottom: 5,
-              child: Center(
-                child: Icon(
-                  iconData,
-                  size: isActive ? 24 : 20,
-                  color: isLocked
-                      ? Colors.white.withValues(alpha: 0.85)
-                      : Colors.white,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _HexagonPainter extends CustomPainter {
-  final _NodeShape nodeShape;
-  final Color fillColor;
-  final Color? highlightColor;
-  final Color borderColor;
+class _AdventureTrailPainter extends CustomPainter {
+  final List<_PositionedNode> nodes;
+  final CareerMapStyle mapStyle;
 
-  _HexagonPainter({
-    required this.nodeShape,
-    required this.fillColor,
-    this.highlightColor,
-    required this.borderColor,
-  });
-
-  Path _buildShapePath(double w, double h) {
-    final cx = w / 2;
-    final cy = h / 2;
-    final r = (w / 2) - 1.5;
-
-    switch (nodeShape) {
-      case _NodeShape.hexagon:
-        return Path()
-          ..moveTo(cx, cy - r)
-          ..lineTo(cx + r * 0.88, cy - r * 0.48)
-          ..lineTo(cx + r * 0.88, cy + r * 0.48)
-          ..lineTo(cx, cy + r)
-          ..lineTo(cx - r * 0.88, cy + r * 0.48)
-          ..lineTo(cx - r * 0.88, cy - r * 0.48)
-          ..close();
-      case _NodeShape.diamond:
-        return Path()
-          ..moveTo(cx, cy - r)
-          ..lineTo(cx + r * 0.96, cy)
-          ..lineTo(cx, cy + r)
-          ..lineTo(cx - r * 0.96, cy)
-          ..close();
-      case _NodeShape.shield:
-        return Path()
-          ..moveTo(w * 0.16, h * 0.12)
-          ..lineTo(w * 0.34, h * 0.22)
-          ..lineTo(w * 0.50, h * 0.08)
-          ..lineTo(w * 0.66, h * 0.22)
-          ..lineTo(w * 0.84, h * 0.12)
-          ..quadraticBezierTo(w * 0.94, h * 0.50, w * 0.80, h * 0.76)
-          ..quadraticBezierTo(w * 0.64, h * 0.94, w * 0.50, h * 0.96)
-          ..quadraticBezierTo(w * 0.36, h * 0.94, w * 0.20, h * 0.76)
-          ..quadraticBezierTo(w * 0.06, h * 0.50, w * 0.16, h * 0.12)
-          ..close();
-      case _NodeShape.circle:
-        return Path()..addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r));
-    }
-  }
+  _AdventureTrailPainter({required this.nodes, required this.mapStyle});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final path = _buildShapePath(w, h);
+    if (nodes.length < 2) return;
 
-    final rect = Rect.fromLTWH(0, 0, w, h);
-    final fillPaint = highlightColor != null
-        ? (Paint()
-            ..shader = LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [highlightColor!, fillColor],
-            ).createShader(rect))
-        : (Paint()..color = fillColor);
+    final shadowPaint = Paint()
+      ..color = mapStyle.roadShadowColor.withValues(alpha: 0.28)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 14
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
-    canvas.drawPath(path, fillPaint);
+    final roadPaint = Paint()
+      ..color = mapStyle.roadBaseColor.withValues(alpha: 0.72)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 9
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
-    // Subtle upper facet shine
-    if (highlightColor != null) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(w / 2, h * 0.28),
-          width: w * 0.48,
-          height: h * 0.18,
-        ),
-        Paint()..color = Colors.white.withValues(alpha: 0.25),
-      );
+    final dotPaint = Paint()
+      ..color = mapStyle.roadDashColor.withValues(alpha: 0.85)
+      ..style = PaintingStyle.fill;
+
+    final fullPath = Path()..moveTo(nodes.first.point.dx, nodes.first.point.dy);
+    for (var i = 0; i < nodes.length - 1; i++) {
+      final p0 = nodes[i].point;
+      final p1 = nodes[i + 1].point;
+      final midY = (p0.dy + p1.dy) / 2;
+      fullPath.cubicTo(p0.dx, midY, p1.dx, midY, p1.dx, p1.dy);
     }
 
-    if (borderColor != Colors.transparent) {
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = borderColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0
-          ..strokeJoin = StrokeJoin.round,
-      );
-    }
-  }
+    canvas.drawPath(fullPath, shadowPaint);
+    canvas.drawPath(fullPath, roadPaint);
 
-  @override
-  bool shouldRepaint(covariant _HexagonPainter oldDelegate) {
-    return oldDelegate.fillColor != fillColor ||
-        oldDelegate.borderColor != borderColor ||
-        oldDelegate.nodeShape != nodeShape;
-  }
-}
-
-class _GlowingTrailPainter extends CustomPainter {
-  final List<Offset> points;
-  final List<Mission> missionsTopToBottom;
-  final bool angularTrail;
-
-  _GlowingTrailPainter({
-    required this.points,
-    required this.missionsTopToBottom,
-    this.angularTrail = false,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.length < 2) return;
-
-    for (var i = 0; i < points.length - 1; i++) {
-      final upper = points[i];
-      final lower = points[i + 1];
-      final lowerMission = missionsTopToBottom[i + 1];
-      final isUnlocked = lowerMission.status == MissionStatus.completed;
-
-      final midY = (upper.dy + lower.dy) / 2;
-      final path = Path()..moveTo(lower.dx, lower.dy);
-      if (angularTrail) {
-        // Tech circuit-board angled path for Programmer
-        path
-          ..lineTo(lower.dx, midY)
-          ..lineTo(upper.dx, midY)
-          ..lineTo(upper.dx, upper.dy);
-      } else {
-        path.cubicTo(lower.dx, midY, upper.dx, midY, upper.dx, upper.dy);
-      }
-
-      final dashPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = isUnlocked ? 5 : 4
-        ..strokeCap = angularTrail ? StrokeCap.square : StrokeCap.round
-        ..color = isUnlocked
-            ? const Color(0xFFFDE047)
-            : Colors.white.withValues(alpha: 0.65);
-
-      for (final metric in path.computeMetrics()) {
-        double distance = 0;
-        while (distance < metric.length) {
-          final next = (distance + 9).clamp(0.0, metric.length);
-          canvas.drawPath(metric.extractPath(distance, next), dashPaint);
-          distance += 19;
+    // Subtle soft stepping pebbles along the winding adventure trail
+    for (final metric in fullPath.computeMetrics()) {
+      double dist = 14;
+      while (dist < metric.length - 10) {
+        final tangent = metric.getTangentForOffset(dist);
+        if (tangent != null) {
+          canvas.drawCircle(tangent.position, 2.8, dotPaint);
         }
+        dist += 18;
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _GlowingTrailPainter oldDelegate) {
-    return oldDelegate.points != points ||
-        oldDelegate.missionsTopToBottom != missionsTopToBottom ||
-        oldDelegate.angularTrail != angularTrail;
+  bool shouldRepaint(covariant _AdventureTrailPainter oldDelegate) {
+    return oldDelegate.nodes.length != nodes.length ||
+        oldDelegate.mapStyle.roadBaseColor != mapStyle.roadBaseColor;
   }
 }

@@ -4,8 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
-import 'home_screen.dart';
-import 'onboarding_screen.dart';
+import 'auth_screen.dart';
 
 class _CharacterLayerSpec {
   final String assetPath;
@@ -40,7 +39,7 @@ class SplashScreen extends StatefulWidget {
 
   const SplashScreen({
     super.key,
-    this.delay = const Duration(milliseconds: 6500),
+    this.delay = const Duration(milliseconds: 2400),
   });
 
   @override
@@ -279,12 +278,10 @@ class _SplashScreenState extends State<SplashScreen>
     if (_isNavigating) return;
     setState(() => _isNavigating = true);
 
-    final profile = await StorageService().loadProfile();
+    final lastProfile = await StorageService().loadProfile();
     if (!mounted) return;
 
-    final Widget destination = profile == null
-        ? const OnboardingScreen()
-        : HomeScreen(initialProfile: profile);
+    final Widget destination = AuthScreen(lastProfile: lastProfile);
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
