@@ -30,90 +30,38 @@ class LeaderboardEntry {
 }
 
 class LeaderboardBots {
-  static List<LeaderboardEntry> createInitialBots() => const [
-        LeaderboardEntry(
-          id: 'bot_1',
-          name: 'Raka Pratama',
-          characterId: 0,
-          profession: CareerProfession.programmer,
-          points: 420,
-        ),
-        LeaderboardEntry(
-          id: 'bot_2',
-          name: 'Nadia Putri',
-          characterId: 3,
-          profession: CareerProfession.uiux,
-          points: 380,
-        ),
-        LeaderboardEntry(
-          id: 'bot_3',
-          name: 'Dimas Wijaya',
-          characterId: 1,
-          profession: CareerProfession.cybersecurity,
-          points: 340,
-        ),
-        LeaderboardEntry(
-          id: 'bot_4',
-          name: 'Salsaabila',
-          characterId: 2,
-          profession: CareerProfession.dataAnalyst,
-          points: 295,
-        ),
-        LeaderboardEntry(
-          id: 'bot_5',
-          name: 'Fajar Nugroho',
-          characterId: 4,
-          profession: CareerProfession.qaEngineer,
-          points: 260,
-        ),
-        LeaderboardEntry(
-          id: 'bot_6',
-          name: 'Aulia Rahman',
-          characterId: 5,
-          profession: CareerProfession.programmer,
-          points: 225,
-        ),
-        LeaderboardEntry(
-          id: 'bot_7',
-          name: 'Kezia Tan',
-          characterId: 3,
-          profession: CareerProfession.uiux,
-          points: 190,
-        ),
-        LeaderboardEntry(
-          id: 'bot_8',
-          name: 'Bagas Saputra',
-          characterId: 0,
-          profession: CareerProfession.dataAnalyst,
-          points: 155,
-        ),
-        LeaderboardEntry(
-          id: 'bot_9',
-          name: 'Vina Maharani',
-          characterId: 2,
-          profession: CareerProfession.qaEngineer,
-          points: 120,
-        ),
-        LeaderboardEntry(
-          id: 'bot_10',
-          name: 'Gilang Ramadhan',
-          characterId: 1,
-          profession: CareerProfession.cybersecurity,
-          points: 90,
-        ),
-        LeaderboardEntry(
-          id: 'bot_11',
-          name: 'Citra Lestari',
-          characterId: 4,
-          profession: CareerProfession.uiux,
-          points: 60,
-        ),
-        LeaderboardEntry(
-          id: 'bot_12',
-          name: 'Hendra Kusuma',
-          characterId: 5,
-          profession: CareerProfession.programmer,
-          points: 35,
-        ),
-      ];
+  static const List<String> _firstNames = [
+    'Raka', 'Nadia', 'Dimas', 'Salsa', 'Fajar', 'Aulia', 'Kezia', 'Bagas',
+    'Vina', 'Gilang', 'Citra', 'Hendra', 'Tari', 'Reza', 'Putri', 'Alif',
+    'Maya', 'Bayu', 'Dewi', 'Ilham', 'Nisa', 'Rizky', 'Sinta', 'Yoga',
+    'Laras', 'Andi', 'Mira', 'Dika', 'zahra', 'Arif', 'Tiara', 'Fikri',
+    'Intan', 'Bima', 'Naufal', 'Ayu', 'Galih', 'Rina', 'Farhan', 'Dina',
+  ];
+
+  static const List<String> _lastNames = [
+    'Pratama', 'Putri', 'Wijaya', 'Nugroho', 'Rahman', 'Tan', 'Saputra',
+    'Maharani', 'Ramadhan', 'Lestari', 'Kusuma', 'Santoso', 'Hidayat',
+    'Permata', 'Setiawan', 'Utami', 'Kurniawan', 'Anggraini', 'Purnama',
+    'Maulana', 'Wulandari', 'Hakim', 'Sari', 'Firmansyah', 'Oktavia',
+  ];
+
+  static List<LeaderboardEntry> createInitialBots({int count = 100}) {
+    final professions = CareerProfession.values;
+    return List<LeaderboardEntry>.generate(count, (i) {
+      final first = _firstNames[i % _firstNames.length];
+      final last = _lastNames[(i * 7 + i ~/ _firstNames.length) % _lastNames.length];
+      final formattedFirst =
+          '${first[0].toUpperCase()}${first.substring(1)}';
+      // Spread points smoothly from ~980 down to ~15
+      final points = (980 - (i * 9.6)).round().clamp(10, 1000);
+
+      return LeaderboardEntry(
+        id: 'bot_${i + 1}',
+        name: '$formattedFirst $last',
+        characterId: i % 6,
+        profession: professions[i % professions.length],
+        points: points,
+      );
+    });
+  }
 }
