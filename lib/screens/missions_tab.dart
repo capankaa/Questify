@@ -423,7 +423,6 @@ class _MissionsTabState extends State<MissionsTab> {
         .where((m) => m.status == MissionStatus.completed)
         .length;
     final levelInfo = InitialData.getLevelInfo(completedCount);
-    final totalStars = widget.missions.fold<int>(0, (s, m) => s + m.stars);
 
     final mapStyle = CareerMapStyle.forProfession(widget.profile.profession);
 

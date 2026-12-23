@@ -276,6 +276,43 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _profile = updatedProfile);
   }
 
+  // ignore: unused_element
+  Future<void> _handleSubmitCaseStudy(
+    Mission mission,
+    MissionSubmissionResult result,
+  ) async {
+    final updated = List<Mission>.from(_missions);
+    final idx = updated.indexWhere((m) => m.id == mission.id);
+    if (idx == -1) return;
+
+    final alreadySubmitted = updated[idx].isCaseStudySubmitted;
+    updated[idx] = updated[idx].copyWith(
+      checkedRequirements: result.checkedRequirements,
+      submissionUrl: result.submissionUrl,
+      processNotes: result.processNotes,
+      completedAt: DateTime.now(),
+    );
+
+    final bonusCoins = alreadySubmitted ? 0 : 50;
+    final bonusPoints = alreadySubmitted ? 0 : 100;
+    final updatedProfile = bonusCoins > 0
+        ? _profile.copyWith(
+            coins: _profile.coins + bonusCoins,
+            leaderboardPoints: _profile.leaderboardPoints + bonusPoints,
+          )
+        : _profile;
+
+    await _storage.saveMissions(updated, profession: _profile.profession);
+    if (bonusCoins > 0) {
+      await _storage.saveProfile(updatedProfile);
+    }
+    if (!mounted) return;
+    setState(() {
+      _missions = updated;
+      _profile = updatedProfile;
+    });
+  }
+
   Future<void> _handleResetProgress() async {
     final reset = await _storage.resetMissions(profession: _profile.profession);
     if (!mounted) return;
@@ -346,8 +383,8 @@ class _HomeScreenState extends State<HomeScreen> {
         onCompleteLearningMission: _handleCompleteLearningMission,
         onResetProgress: _handleResetProgress,
         onEditProfile: _openEditProfile,
-        onSwitchCareer: _openCareerSwitcher,
         onOpenStore: () => setState(() => _currentIndex = 4),
+        onSwitchCareer: _openCareerSwitcher,
         onOpenChallenges: () => setState(() => _currentIndex = 1),
         onOpenRewards: () => setState(() => _currentIndex = 2),
         onLogout: _handleLogout,
@@ -363,7 +400,10 @@ class _HomeScreenState extends State<HomeScreen> {
         onClaimReward: _handleClaimReward,
         onOpenCharacters: () => setState(() => _currentIndex = 4),
       ),
-      LeaderboardTab(profile: _profile),
+      LeaderboardTab(
+        profile: _profile,
+        missions: _missions,
+      ),
       ProfileTab(
         profile: _profile,
         missions: _missions,

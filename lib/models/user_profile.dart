@@ -1,4 +1,22 @@
 enum CareerProfession {
+  webDev(
+    id: 'web_dev',
+    title: 'Web Developer',
+    tagline: 'Bangun website modern, responsif, dan super cepat',
+    badgeLabel: 'WEB',
+  ),
+  mobileDev(
+    id: 'mobile_dev',
+    title: 'Mobile App Developer',
+    tagline: 'Rakit aplikasi Android & iOS yang mulus dan seru',
+    badgeLabel: 'MOBILE',
+  ),
+  gameDev(
+    id: 'game_dev',
+    title: 'Game Developer',
+    tagline: 'Ciptakan dunia, karakter, dan mekanika game impian',
+    badgeLabel: 'GAME',
+  ),
   uiux(
     id: 'uiux',
     title: 'UI/UX',

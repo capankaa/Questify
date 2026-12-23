@@ -58,6 +58,9 @@ class CareerMapStyle {
   static CareerMapStyle forProfession(CareerProfession profession) {
     switch (profession) {
       case CareerProfession.programmer:
+      case CareerProfession.cybersecurity:
+      case CareerProfession.qaEngineer:
+      case CareerProfession.webDev:
         return const CareerMapStyle(
           levelAssets: [
             'assets/images/map_web_dev.jpg',
@@ -637,6 +640,9 @@ class ArenaThemes {
     final safeIdx = idx.clamp(0, 4);
     switch (profession) {
       case CareerProfession.programmer:
+      case CareerProfession.cybersecurity:
+      case CareerProfession.qaEngineer:
+      case CareerProfession.webDev:
         return _webDevArenas[safeIdx];
       case CareerProfession.cybersecurity:
         return _mobileDevArenas[safeIdx];

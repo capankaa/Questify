@@ -311,6 +311,7 @@ class _GlossyHeartBadge extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _GlossyGemBadge extends StatelessWidget {
   const _GlossyGemBadge();
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/leaderboard_entry.dart';
+import '../models/mission.dart';
 import '../models/user_profile.dart';
 import '../theme/app_colors.dart';
 import '../widgets/illustrated_character.dart';
@@ -12,8 +13,13 @@ import '../widgets/tactile_card.dart';
 
 class LeaderboardTab extends StatefulWidget {
   final UserProfile profile;
+  final List<Mission> missions;
 
-  const LeaderboardTab({super.key, required this.profile});
+  const LeaderboardTab({
+    super.key,
+    required this.profile,
+    this.missions = const [],
+  });
 
   @override
   State<LeaderboardTab> createState() => _LeaderboardTabState();
@@ -48,7 +54,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
 
     for (var i = 0; i < updateCount; i++) {
       final idx = _random.nextInt(updatedBots.length);
-      final gain = 10 + _random.nextInt(26); // +10 .. +35 pts
+      final gain = 10 + _random.nextInt(26);
       updatedBots[idx] = updatedBots[idx].copyWith(
         points: updatedBots[idx].points + gain,
       );
@@ -242,6 +248,8 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                             ),
                             child: Text(
                               '${widget.profile.leaderboardPoints} pts',
+                              maxLines: 1,
+                              softWrap: false,
                               style: GoogleFonts.poppins(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -293,7 +301,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
               sliver: SliverList.separated(
                 itemCount: entries.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final entry = entries[index];
                   final rank = index + 1;

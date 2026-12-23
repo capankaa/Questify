@@ -110,18 +110,18 @@ class InitialData {
   }
 
   static List<Mission> getMissionsForProfession(CareerProfession profession) {
-    switch (profession) {
-      case CareerProfession.uiux:
-        return buildUiUxMissions();
-      case CareerProfession.programmer:
-        return buildProgrammerMissions();
-      case CareerProfession.dataAnalyst:
-        return buildDataAnalystMissions();
-      case CareerProfession.cybersecurity:
-        return buildCybersecurityMissions();
-      case CareerProfession.qaEngineer:
-        return buildQaEngineerMissions();
-    }
+    final seed = switch (profession) {
+      CareerProfession.webDev => buildProgrammerMissions(),
+      CareerProfession.mobileDev => buildQaEngineerMissions(),
+      CareerProfession.gameDev => buildCybersecurityMissions(),
+      CareerProfession.dataAnalyst => buildDataAnalystMissions(),
+      CareerProfession.uiux => buildUiUxMissions(),
+      _ => buildProgrammerMissions(),
+    };
+    return MissionExpansion.buildFullArena(
+      profession: profession,
+      seedMissions: seed,
+    );
   }
 
   static List<Mission> getInitialMissions() => buildUiUxMissions();
