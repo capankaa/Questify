@@ -207,7 +207,7 @@ class _ProfileEditSheetState extends State<ProfileEditSheet> {
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
-            ...CareerProfession.values.map((prof) {
+            ...CareerProfession.availableProfessions.map((prof) {
               final isSelected = prof == _selectedProfession;
               return GestureDetector(
                 onTap: () => setState(() => _selectedProfession = prof),

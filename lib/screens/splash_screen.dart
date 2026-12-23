@@ -15,6 +15,7 @@ class _CharacterLayerSpec {
   final double intervalStart;
   final double intervalEnd;
   final Offset enterOffset;
+  final double rotation;
   final double bobAmplitude;
   final double bobPhase;
 
@@ -27,6 +28,7 @@ class _CharacterLayerSpec {
     required this.intervalStart,
     required this.intervalEnd,
     required this.enterOffset,
+    this.rotation = 0.0,
     this.bobAmplitude = 3.5,
     this.bobPhase = 0,
   });
@@ -52,80 +54,119 @@ class _SplashScreenState extends State<SplashScreen>
   static const double _clusterOriginX = 12;
   static const double _clusterOriginY = 295;
 
-  // Exact 1:1 Figma coordinates & 3x exported PNG dimensions (Group 17: x 12..387, y 295..669)
+  // Exact 8-character back-to-front pyramid matching reference sizes, overlap & tilts
   static const List<_CharacterLayerSpec> _backCharacters = [
+    // 1. Back top center: Ninja (lifted higher above Wizard & Witch)
     _CharacterLayerSpec(
       assetPath: 'assets/images/splash/hero_ninja.png',
-      x: 123.0,
-      y: 295.0,
-      width: 147.6,
-      height: 138.8,
-      intervalStart: 0.24,
-      intervalEnd: 0.62,
-      enterOffset: Offset(0, -44),
-      bobAmplitude: 3.4,
-      bobPhase: 0.4,
+      x: 131.0,
+      y: 292.0,
+      width: 136.0,
+      height: 137.0,
+      intervalStart: 0.22,
+      intervalEnd: 0.58,
+      enterOffset: Offset(0, -40),
+      rotation: 0.0,
+      bobAmplitude: 2.6,
+      bobPhase: 0.2,
     ),
+    // 2. Far-left peeking: Hooded Rogue (smaller & tucked lower behind Cleric hood)
     _CharacterLayerSpec(
-      assetPath: 'assets/images/splash/hero_red_knight.png',
-      x: 188.0,
-      y: 338.0,
-      width: 151.0,
-      height: 153.6,
-      intervalStart: 0.30,
-      intervalEnd: 0.68,
-      enterOffset: Offset(48, 18),
-      bobAmplitude: 3.6,
-      bobPhase: 1.4,
-    ),
-    _CharacterLayerSpec(
-      assetPath: 'assets/images/splash/hero_pirate.png',
-      x: 255.5,
-      y: 445.0,
-      width: 131.6,
-      height: 153.6,
-      intervalStart: 0.40,
-      intervalEnd: 0.78,
-      enterOffset: Offset(42, 34),
-      bobAmplitude: 0.0,
-      bobPhase: 3.2,
-    ),
-    _CharacterLayerSpec(
-      assetPath: 'assets/images/splash/hero_wizard.png',
-      x: 51.0,
-      y: 330.0,
-      width: 148.0,
-      height: 169.5,
-      intervalStart: 0.34,
+      assetPath: 'assets/images/splash/hero_rogue.png',
+      x: 44.0,
+      y: 382.0,
+      width: 74.0,
+      height: 93.0,
+      intervalStart: 0.36,
       intervalEnd: 0.72,
-      enterOffset: Offset(-48, 18),
-      bobAmplitude: 3.2,
-      bobPhase: 2.3,
+      enterOffset: Offset(-40, 12),
+      rotation: -0.14,
+      bobAmplitude: 2.2,
+      bobPhase: 1.9,
     ),
+    // 3. Far-right peeking: Elf Archer (smaller, tilted right)
     _CharacterLayerSpec(
       assetPath: 'assets/images/splash/hero_elf.png',
-      x: 6.0,
-      y: 445.0,
-      width: 151.3,
-      height: 167.8,
-      intervalStart: 0.42,
-      intervalEnd: 0.80,
-      enterOffset: Offset(-42, 34),
+      x: 280.0,
+      y: 382.0,
+      width: 86.0,
+      height: 102.0,
+      intervalStart: 0.38,
+      intervalEnd: 0.74,
+      enterOffset: Offset(40, 12),
+      rotation: 0.18,
+      bobAmplitude: 2.2,
+      bobPhase: 2.8,
+    ),
+    // 4. Mid-back left: Wizard (shifted up -16 together with Ninja & Witch)
+    _CharacterLayerSpec(
+      assetPath: 'assets/images/splash/hero_wizard.png',
+      x: 96.0,
+      y: 350.0,
+      width: 112.0,
+      height: 139.0,
+      intervalStart: 0.28,
+      intervalEnd: 0.64,
+      enterOffset: Offset(-38, 14),
+      rotation: -0.16,
+      bobAmplitude: 2.6,
+      bobPhase: 1.1,
+    ),
+    // 5. Mid-back right: Witch / Mage (nudged slightly right)
+    _CharacterLayerSpec(
+      assetPath: 'assets/images/splash/hero_witch.png',
+      x: 194.0,
+      y: 340.0,
+      width: 122.0,
+      height: 126.0,
+      intervalStart: 0.30,
+      intervalEnd: 0.66,
+      enterOffset: Offset(38, 14),
+      rotation: 0.14,
+      bobAmplitude: 2.6,
+      bobPhase: 3.4,
+    ),
+    // 6. Front left (grounded, slightly smaller, straight)
+    _CharacterLayerSpec(
+      assetPath: 'assets/images/splash/hero_cleric.png',
+      x: 34.0,
+      y: 446.0,
+      width: 132.0,
+      height: 152.0,
+      intervalStart: 0.40,
+      intervalEnd: 0.76,
+      enterOffset: Offset(-36, 30),
+      rotation: 0.0,
       bobAmplitude: 0.0,
-      bobPhase: 4.1,
+      bobPhase: 0.0,
+    ),
+    // 7. Front right (grounded, slightly smaller, straight)
+    _CharacterLayerSpec(
+      assetPath: 'assets/images/splash/hero_pirate.png',
+      x: 242.0,
+      y: 448.0,
+      width: 124.0,
+      height: 144.0,
+      intervalStart: 0.42,
+      intervalEnd: 0.78,
+      enterOffset: Offset(36, 30),
+      rotation: 0.0,
+      bobAmplitude: 0.0,
+      bobPhase: 0.0,
     ),
   ];
 
-  // Center foreground: Silver Knight Hero (exact Figma 1:1)
+  // 8. Center foreground hero (topmost, grounded with shadow): Silver Knight
   static const _CharacterLayerSpec _heroKnight = _CharacterLayerSpec(
     assetPath: 'assets/images/splash/hero_knight.png',
-    x: 79.0,
-    y: 416.0,
-    width: 225.0,
-    height: 253.2,
+    x: 99.0,
+    y: 406.0,
+    width: 198.0,
+    height: 240.0,
     intervalStart: 0.14,
     intervalEnd: 0.56,
     enterOffset: Offset(0, 62),
+    rotation: 0.0,
     bobAmplitude: 0.0,
     bobPhase: 0.0,
   );
@@ -317,10 +358,14 @@ class _SplashScreenState extends State<SplashScreen>
             opacity: fadeCurve.value.clamp(0.0, 1.0),
             child: Transform.translate(
               offset: offset,
-              child: Transform.scale(
-                scale: scale,
-                alignment: Alignment.bottomCenter,
-                child: child,
+              child: Transform.rotate(
+                angle: spec.rotation,
+                alignment: Alignment.center,
+                child: Transform.scale(
+                  scale: scale,
+                  alignment: Alignment.bottomCenter,
+                  child: child,
+                ),
               ),
             ),
           );

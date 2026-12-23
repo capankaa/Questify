@@ -103,6 +103,7 @@ class _GameNavTab extends StatefulWidget {
 
 class _GameNavTabState extends State<_GameNavTab> {
   bool _isPressed = false;
+  bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +113,8 @@ class _GameNavTabState extends State<_GameNavTab> {
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _isPressed = true),
@@ -123,6 +126,10 @@ class _GameNavTabState extends State<_GameNavTab> {
         child: AnimatedScale(
           scale: _isPressed ? 0.90 : 1.0,
           duration: const Duration(milliseconds: 110),
+          scale: _isPressed
+              ? 0.92
+              : (isSelected ? 1.02 : (_isHovered ? 1.06 : 1.0)),
+          duration: const Duration(milliseconds: 140),
           curve: Curves.easeOutCubic,
           child: SizedBox(
             height: 82,
