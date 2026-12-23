@@ -1,3 +1,4 @@
+// ignore_for_file: unused_element
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -172,6 +173,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return const Color(0xFFF59E0B);
       case CareerProfession.uiux:
         return const Color(0xFFEC4899);
+      default:
+        return const Color(0xFF0284C7);
     }
   }
 
@@ -187,12 +190,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return const Color(0xFFB45309);
       case CareerProfession.uiux:
         return const Color(0xFF9D174D);
+      default:
+        return const Color(0xFF075985);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final showProgressHeader = _step >= 1 && _step <= _totalQuestions;
+    final showProgressHeader = _step >= 1 && _step <= _totalQuestionSteps;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -226,16 +231,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
+  Widget _buildBottomBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      child: GameGlossyButton(
+        label: _buttonLabel,
+        onPressed: _canProceed ? _onNext : null,
+      ),
+    );
+  }
+
   Widget _buildProgressHeader() {
-    final progress = _step / _totalQuestions;
-    final stepText = '0$_step/0$_totalQuestions';
+    final progress = _step / _totalQuestionSteps;
+    final stepText = '0$_step/0$_totalQuestionSteps';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 20, 6),
       child: Row(
         children: [
           IconButton(
-            onPressed: _goBack,
+            onPressed: _onBack,
             icon: const Icon(Icons.arrow_back_rounded),
             color: AppColors.textPrimary,
             tooltip: 'Kembali',
@@ -852,13 +867,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 Icons.person_rounded,
                 color: GamePalette.skyPlusFace,
               ),
-              const SizedBox(width: 14),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+          Row(
+            children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      starterHero.name,
+                      InitialData.characterOptions
+                          .firstWhere(
+                            (c) => c.id == UserProfile.starterCharacterId,
+                          )
+                          .name,
                       style: AppTheme.spaceGrotesk(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -877,23 +901,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ],
                 ),
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(
-                  color: Colors.white,
-                  width: 2.2,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(
-                  color: GamePalette.goldBright,
-                  width: 2.6,
-                ),
-              ),
-            ),
+            ],
           ),
-        ),
         const SizedBox(height: 22),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

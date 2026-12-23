@@ -1,3 +1,4 @@
+// ignore_for_file: unreachable_switch_case
 import 'package:flutter/material.dart';
 
 import '../models/user_profile.dart';
@@ -60,6 +61,7 @@ class CareerMapStyle {
       case CareerProfession.programmer:
       case CareerProfession.cybersecurity:
       case CareerProfession.qaEngineer:
+      case CareerProfession.gameDev:
       case CareerProfession.mobileDev:
       case CareerProfession.webDev:
         return const CareerMapStyle(
@@ -643,6 +645,7 @@ class ArenaThemes {
       case CareerProfession.programmer:
       case CareerProfession.cybersecurity:
       case CareerProfession.qaEngineer:
+      case CareerProfession.gameDev:
       case CareerProfession.mobileDev:
       case CareerProfession.webDev:
         return _webDevArenas[safeIdx];
