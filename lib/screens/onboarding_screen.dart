@@ -6,15 +6,20 @@ import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/illustrated_character.dart';
 import '../widgets/profession_illustration.dart';
-import '../widgets/questify_button.dart';
 import '../widgets/typing_speech_bubble.dart';
 import 'home_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   final String email;
   final String password;
+  final UserProfile? initialProfile;
 
-  const OnboardingScreen({super.key, this.email = '', this.password = ''});
+  const OnboardingScreen({
+    super.key,
+    this.email = '',
+    this.password = '',
+    this.initialProfile,
+  });
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -33,13 +38,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   // 5 = Outro / Ready summary ("Siap, <Nama>!...")
   int _step = 0;
 
-  CareerProfession _selectedProfession = CareerProfession.uiux;
-  ExperienceLevel _selectedLevel = ExperienceLevel.beginner;
-  DailyGoal _selectedGoal = DailyGoal.regular;
+  CareerProfession? _selectedProfession;
+  ExperienceLevel? _selectedLevel;
+  DailyStudyGoal? _selectedGoal;
+  late int _starterCharacterId;
+
   String? _nameError;
   bool _isSaving = false;
 
-  static const int _totalQuestions = 4;
+  static const int _totalQuestionSteps = 4;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.initialProfile;
+    _starterCharacterId =
+        existing?.characterId ?? UserProfile.starterCharacterId;
+    if (existing != null) {
+      _nameController.text = existing.name;
+      _selectedProfession = existing.profession;
+    }
+  }
 
   @override
   void dispose() {
@@ -47,55 +66,87 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  void _goBack() {
-    if (_step > 0) {
-      setState(() => _step--);
+  bool get _isQuestionStep => _step >= 2 && _step <= 5;
+
+  bool get _canProceed {
+    switch (_step) {
+      case 0:
+      case 1:
+        return true;
+      case 2:
+        return _selectedProfession != null;
+      case 3:
+        return _selectedLevel != null;
+      case 4:
+        return _selectedGoal != null;
+      case 5:
+        return _nameController.text.trim().isNotEmpty;
+      case 6:
+        return !_isSaving;
+      default:
+        return true;
     }
   }
 
-  void _goNext() {
-    if (_step == 4) {
-      final name = _nameController.text.trim();
-      if (name.isEmpty) {
-        setState(() => _nameError = 'Masukkan nama panggilanmu dulu ya!');
-        return;
-      }
-      FocusScope.of(context).unfocus();
-      setState(() => _step = 5);
+  String get _buttonLabel {
+    switch (_step) {
+      case 0:
+      case 1:
+        return 'LANJUT';
+      case 4:
+        return 'AKU KOMITMEN!';
+      case 5:
+        return 'LIHAT RINGKASAN';
+      case 6:
+        return 'AYO MULAI!';
+      default:
+        return 'LANJUT';
+    }
+  }
+
+  void _onBack() {
+    if (_step > 0) {
+      setState(() => _step -= 1);
+    }
+  }
+
+  Future<void> _onNext() async {
+    if (_step == 5 && _nameController.text.trim().isEmpty) {
+      setState(() => _nameError = 'Masukkan nama panggilanmu dulu ya!');
       return;
     }
 
-    if (_step < 5) {
-      setState(() => _step++);
+    if (_step < 6) {
+      setState(() => _step += 1);
+      return;
     }
+
+    await _finishOnboarding();
   }
 
   Future<void> _finishOnboarding() async {
     final name = _nameController.text.trim();
-    if (name.isEmpty) {
-      setState(() {
-        _step = 4;
-        _nameError = 'Masukkan nama panggilanmu dulu ya!';
-      });
-      return;
-    }
-
     setState(() => _isSaving = true);
-    final profile = UserProfile(
-      email: widget.email,
-      password: widget.password,
-      name: name,
-      profession: _selectedProfession,
-      experienceLevel: _selectedLevel,
-      dailyGoal: _selectedGoal,
-      characterId: UserProfile.starterCharacterId,
-      coins: UserProfile.starterCoins,
-      gems: UserProfile.starterGems,
-      energy: UserProfile.maxEnergy,
-      unlockedCharacterIds: const [UserProfile.starterCharacterId],
-    );
-
-    if (widget.email.isNotEmpty) {
+    final existing = widget.initialProfile;
+    final profile = (existing != null)
+        ? existing.copyWith(
+            name: name.isEmpty ? existing.name : name,
+            profession: _selectedProfession ?? existing.profession,
+            experienceLevel: _selectedLevel ?? existing.experienceLevel,
+            dailyGoal: _selectedGoal ?? existing.dailyGoal,
+          )
+        : UserProfile(
+            email: widget.email,
+            password: widget.password,
+            name: name.isEmpty ? InitialData.defaultUserName : name,
+            profession: _selectedProfession ?? CareerProfession.uiux,
+            experienceLevel: _selectedLevel ?? ExperienceLevel.beginner,
+            dailyGoal: _selectedGoal ?? DailyStudyGoal.regular,
+            characterId: _starterCharacterId,
+            coins: UserProfile.starterCoins,
+            unlockedCharacterIds: const [UserProfile.starterCharacterId],
+          );
+    if (existing == null && widget.email.isNotEmpty) {
       await _storage.registerAccount(profile);
     } else {
       await _storage.saveProfile(profile);
@@ -105,6 +156,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => HomeScreen(initialProfile: profile)),
     );
+  }
+
+  Color _accentFor(CareerProfession prof) {
+    switch (prof) {
+      case CareerProfession.programmer:
+        return const Color(0xFF0284C7);
+      case CareerProfession.cybersecurity:
+        return const Color(0xFF10B981);
+      case CareerProfession.qaEngineer:
+        return const Color(0xFF7C3AED);
+      case CareerProfession.dataAnalyst:
+        return const Color(0xFFF59E0B);
+      case CareerProfession.uiux:
+        return const Color(0xFFEC4899);
+    }
+  }
+
+  Color _lipFor(CareerProfession prof) {
+    switch (prof) {
+      case CareerProfession.programmer:
+        return const Color(0xFF075985);
+      case CareerProfession.cybersecurity:
+        return const Color(0xFF047857);
+      case CareerProfession.qaEngineer:
+        return const Color(0xFF5B21B6);
+      case CareerProfession.dataAnalyst:
+        return const Color(0xFFB45309);
+      case CareerProfession.uiux:
+        return const Color(0xFF9D174D);
+    }
   }
 
   @override
@@ -195,263 +276,525 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _buildCurrentStep() {
     switch (_step) {
       case 0:
-        return _buildIntroStep();
+        return _buildCenteredMascotStep(
+          key: const ValueKey('intro_1'),
+          characterId: 0,
+          heading: 'SELAMAT DATANG!',
+          message: 'Hai! Aku Questy, pemandu kariermu di Questify!',
+          subtitle: 'Yuk siapkan jalur petualangan IT sesuai gayamu.',
+        );
       case 1:
+        return _buildCenteredMascotStep(
+          key: const ValueKey('intro_2'),
+          characterId: _starterCharacterId,
+          heading: '4 LANGKAH SINGKAT',
+          message: 'Cuma 4 pertanyaan singkat sebelum misi pertamamu!',
+          subtitle: 'Tenang, semua pilihan bisa kamu ubah kapan saja.',
+        );
+      case 2:
         return _buildProfessionStep();
-      case 2:
+      case 3:
         return _buildLevelStep();
-      case 3:
-        return _buildDailyGoalStep();
       case 4:
-        return _buildProfileStep();
+        return _buildGoalStep();
+      case 5:
+        return _buildProfileHeroStep();
+      case 6:
+        final displayName = _nameController.text.trim().isEmpty
+            ? 'Petualang'
+            : _nameController.text.trim();
+        final profTitle =
+            _selectedProfession?.title ?? CareerProfession.uiux.title;
+        final levelTitle =
+            _selectedLevel?.title ?? ExperienceLevel.beginner.title;
+        final goalText =
+            _selectedGoal?.durationLabel ??
+            DailyStudyGoal.regular.durationLabel;
+        return _buildCenteredMascotStep(
+          key: const ValueKey('outro_ready'),
+          characterId: _starterCharacterId,
+          heading: 'SEMUA SIAP!',
+          message:
+              'Mantap, $displayName! Jalur $profTitle ($levelTitle • $goalText) sudah menantimu!',
+          subtitle: 'Dapatkan koin dari tiap misi untuk membuka semua 9 hero.',
+          showSummaryChips: true,
+        );
       default:
-        return _buildReadyStep();
+        return const SizedBox.shrink();
     }
   }
 
-  Widget _buildBottomBar() {
-    final Widget button;
-    switch (_step) {
-      case 0:
-        button = QuestifyPrimaryButton(
-          label: 'LANJUT',
-          icon: Icons.arrow_forward_rounded,
-          iconAfterLabel: true,
-          onPressed: _goNext,
-        );
-        break;
-      case 1:
-        button = QuestifyPrimaryButton(
-          label: 'LANJUT',
-          icon: Icons.arrow_forward_rounded,
-          iconAfterLabel: true,
-          onPressed: _goNext,
-        );
-        break;
-      case 2:
-        button = QuestifyPrimaryButton(
-          label: 'LANJUT',
-          icon: Icons.arrow_forward_rounded,
-          iconAfterLabel: true,
-          onPressed: _goNext,
-        );
-        break;
-      case 3:
-        button = QuestifyPrimaryButton(
-          label: 'AKU SIAP!',
-          icon: Icons.bolt_rounded,
-          iconAfterLabel: true,
-          onPressed: _goNext,
-        );
-        break;
-      case 4:
-        button = QuestifyPrimaryButton(
-          label: 'LANJUT',
-          icon: Icons.arrow_forward_rounded,
-          iconAfterLabel: true,
-          onPressed: _goNext,
-        );
-        break;
-      default:
-        button = QuestifyPrimaryButton.start(
-          label: 'AYO MULAI!',
-          isLoading: _isSaving,
-          onPressed: _isSaving ? null : _finishOnboarding,
-        );
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: const Border(
-          top: BorderSide(color: AppColors.borderSubtle, width: 1.5),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.violet.withValues(alpha: 0.08),
-            offset: const Offset(0, -6),
-            blurRadius: 16,
-          ),
-        ],
-      ),
-      child: button,
-    );
-  }
-
-  // Step 0: Centered mascot + typing speech bubble
-  Widget _buildIntroStep() {
+  Widget _buildCenteredMascotStep({
+    required Key key,
+    required int characterId,
+    required String heading,
+    required String message,
+    required String subtitle,
+    bool showSummaryChips = false,
+  }) {
     return Center(
-      key: const ValueKey('step_intro'),
+      key: key,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            TypingSpeechBubble(
-              text:
-                  'Hai! Aku Elf, teman belajarmu di Questify. Cuma 4 langkah singkat sebelum misi pertamamu!',
-              tailPosition: BubbleTailPosition.bottom,
+            GameStrokeText(
+              heading,
+              fontSize: 25,
+              fillColor: GamePalette.goldBright,
+              strokeColor: GamePalette.navyDeep,
+              strokeWidth: 5,
               textAlign: TextAlign.center,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              textStyle: AppTheme.spaceGrotesk(
-                fontSize: 16.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ).copyWith(height: 1.4),
+            ),
+            const SizedBox(height: 18),
+            TypingSpeechBubble(
+              key: ValueKey('bubble_$message'),
+              text: message,
+              tailDirection: BubbleTailDirection.bottom,
             ),
             const SizedBox(height: 14),
             Container(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.indigoSoft,
+                color: const Color(0xFFFFFDF9).withValues(alpha: 0.94),
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.border, width: 2.5),
-                boxShadow: [
+                border: Border.all(
+                  color: GamePalette.goldBright,
+                  width: 3.5,
+                ),
+                boxShadow: const [
                   BoxShadow(
-                    color: AppColors.violet.withValues(alpha: 0.14),
-                    blurRadius: 28,
-                    offset: const Offset(0, 12),
+                    color: GamePalette.goldLip,
+                    offset: Offset(0, 6),
+                    blurRadius: 0,
+                  ),
+                  BoxShadow(
+                    color: Color(0x55000000),
+                    offset: Offset(0, 14),
+                    blurRadius: 24,
                   ),
                 ],
               ),
-              child: const IllustratedCharacter(
-                characterId: UserProfile.starterCharacterId,
-                level: 1,
-                size: 132,
+              child: IllustratedCharacter(
+                characterId: characterId,
+                level: 2,
+                size: 128,
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             Text(
-              'Ketuk balon teks untuk mempercepat',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textMuted.withValues(alpha: 0.9),
+              subtitle,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.nunito(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: Colors.white.withValues(alpha: 0.92),
+                height: 1.4,
               ),
             ),
+            if (showSummaryChips) ...[
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  _GameSummaryChip(
+                    icon: Icons.work_rounded,
+                    label: _selectedProfession?.badgeLabel ?? 'UI/UX',
+                  ),
+                  _GameSummaryChip(
+                    icon: Icons.trending_up_rounded,
+                    label: _selectedLevel?.title ?? 'Menengah',
+                  ),
+                  _GameSummaryChip(
+                    icon: Icons.schedule_rounded,
+                    label: _selectedGoal?.durationLabel ?? '10 menit / hari',
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _buildQuestionHeader(String question) {
+  Widget _buildPromptHeader({
+    required int characterId,
+    required String prompt,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: AppColors.indigoSoft,
+            color: const Color(0xFFFFFDF9),
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.border, width: 1.5),
+            border: Border.all(color: GamePalette.goldBright, width: 2.5),
+            boxShadow: const [
+              BoxShadow(
+                color: GamePalette.goldLip,
+                offset: Offset(0, 3),
+                blurRadius: 0,
+              ),
+            ],
           ),
-          child: const IllustratedCharacter(
-            characterId: UserProfile.starterCharacterId,
-            level: 1,
-            size: 54,
+          child: IllustratedCharacter(
+            characterId: characterId,
+            level: 2,
+            size: 56,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 8),
         Expanded(
           child: TypingSpeechBubble(
-            text: question,
-            tailPosition: BubbleTailPosition.left,
+            key: ValueKey('prompt_$prompt'),
+            text: prompt,
+            tailDirection: BubbleTailDirection.left,
           ),
         ),
       ],
     );
   }
 
-  // Step 1 (01/04): Pilih Profesi
+  Widget _buildSectionLabel(String text) {
+    return Text(
+      text,
+      style: GoogleFonts.fredoka(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.0,
+        color: GamePalette.goldBright,
+        shadows: const [
+          Shadow(
+            color: GamePalette.navyDeep,
+            offset: Offset(0, 1.5),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOptionCard({
+    required bool isSelected,
+    required VoidCallback onTap,
+    required Widget child,
+    Color? selectedBorder,
+    Color? selectedLip,
+  }) {
+    final borderCol = isSelected
+        ? (selectedBorder ?? GamePalette.goldBright)
+        : Colors.white;
+    final lipCol = isSelected
+        ? (selectedLip ?? GamePalette.goldLip)
+        : const Color(0xFFCBD5E1);
+    final bgCol = isSelected
+        ? const Color(0xFFFFFBEB)
+        : const Color(0xFFFFFDF9);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: bgCol,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: borderCol,
+            width: isSelected ? 3 : 2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: lipCol,
+              offset: const Offset(0, 4.5),
+              blurRadius: 0,
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.14),
+              offset: const Offset(0, 8),
+              blurRadius: 14,
+            ),
+          ],
+        ),
+        child: child,
+      ),
+    );
+  }
+
   Widget _buildProfessionStep() {
     return ListView(
       key: const ValueKey('step_profession'),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       children: [
-        _buildQuestionHeader('Jalur profesi mana yang mau kamu kuasai?'),
+        _buildPromptHeader(
+          characterId: 0,
+          prompt: 'Profesi IT mana yang ingin kamu kuasai?',
+        ),
         const SizedBox(height: 18),
+        _buildSectionLabel('PILIH SATU JALUR'),
+        const SizedBox(height: 10),
         ...CareerProfession.availableProfessions.map((prof) {
           final isSelected = prof == _selectedProfession;
-          return _SelectableOptionCard(
+          final accent = _accentFor(prof);
+          final lip = _lipFor(prof);
+          return _buildOptionCard(
             isSelected: isSelected,
+            selectedBorder: accent,
+            selectedLip: lip,
             onTap: () => setState(() => _selectedProfession = prof),
-            leading: ProfessionIllustration(profession: prof, size: 48),
-            title: prof.title,
-            subtitle: prof.tagline,
+            child: Row(
+              children: [
+                ProfessionIllustration(profession: prof, size: 52),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        prof.title,
+                        style: GoogleFonts.fredoka(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
+                          color: GamePalette.navyDeep,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        prof.tagline,
+                        style: GoogleFonts.nunito(
+                          fontSize: 12.2,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF475569),
+                          height: 1.28,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  isSelected
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  color: isSelected ? accent : const Color(0xFF94A3B8),
+                  size: 26,
+                ),
+              ],
+            ),
           );
         }),
       ],
     );
   }
 
-  // Step 2 (02/04): Level Pengalaman
   Widget _buildLevelStep() {
+    final profTitle = _selectedProfession?.title ?? 'bidang IT';
+    const levelIcons = <ExperienceLevel, IconData>{
+      ExperienceLevel.newbie: Icons.eco_rounded,
+      ExperienceLevel.beginner: Icons.auto_stories_rounded,
+      ExperienceLevel.intermediate: Icons.rocket_launch_rounded,
+      ExperienceLevel.jobReady: Icons.workspace_premium_rounded,
+    };
+
     return ListView(
       key: const ValueKey('step_level'),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       children: [
-        _buildQuestionHeader(
-          'Seberapa jauh pengalamanmu di ${_selectedProfession.title}?',
+        _buildPromptHeader(
+          characterId: 1, // Wizard
+          prompt: 'Sejauh mana pengalamanmu di $profTitle?',
         ),
-        const SizedBox(height: 20),
-        ...ExperienceLevel.values.map((level) {
+        const SizedBox(height: 18),
+        _buildSectionLabel('TINGKAT SAAT INI'),
+        const SizedBox(height: 10),
+        ...ExperienceLevel.values.asMap().entries.map((entry) {
+          final index = entry.key;
+          final level = entry.value;
           final isSelected = level == _selectedLevel;
-          return _SelectableOptionCard(
+          return _buildOptionCard(
             isSelected: isSelected,
+            selectedBorder: GamePalette.goldBright,
+            selectedLip: GamePalette.goldLip,
             onTap: () => setState(() => _selectedLevel = level),
-            leading: _SignalBars(activeBars: level.bars, selected: isSelected),
-            title: level.title,
-            trailingText: level.label,
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    gradient: isSelected
+                        ? const LinearGradient(
+                            colors: [
+                              GamePalette.goldBright,
+                              GamePalette.goldFace,
+                            ],
+                          )
+                        : const LinearGradient(
+                            colors: [Color(0xFFE0E7FF), Color(0xFFC7D2FE)],
+                          ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isSelected
+                          ? Colors.white
+                          : const Color(0xFF93C5FD),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Icon(
+                    levelIcons[level] ?? Icons.star_rounded,
+                    color: isSelected
+                        ? const Color(0xFF6B3100)
+                        : GamePalette.navyPill,
+                    size: 23,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        level.title,
+                        style: GoogleFonts.fredoka(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: GamePalette.navyDeep,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        level.subtitle,
+                        style: GoogleFonts.nunito(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: List.generate(4, (barIdx) {
+                    final filled = barIdx <= index;
+                    return Container(
+                      width: 4.5,
+                      height: 9.0 + barIdx * 4.5,
+                      margin: const EdgeInsets.only(left: 2.5),
+                      decoration: BoxDecoration(
+                        color: filled
+                            ? (isSelected
+                                  ? GamePalette.goldLip
+                                  : GamePalette.skyPlusFace)
+                            : const Color(0xFFCBD5E1),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ),
           );
         }),
       ],
     );
   }
 
-  // Step 3 (03/04): Frekuensi / Target Belajar Harian
-  Widget _buildDailyGoalStep() {
+  Widget _buildGoalStep() {
     return ListView(
-      key: const ValueKey('step_daily_goal'),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+      key: const ValueKey('step_goal'),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       children: [
-        _buildQuestionHeader(
-          'Seberapa sering kamu mau belajar di Questify?',
+        _buildPromptHeader(
+          characterId: 6, // Witch
+          prompt: 'Seberapa sering kamu ingin belajar di Questify?',
         ),
-        const SizedBox(height: 20),
-        ...DailyGoal.values.map((goal) {
+        const SizedBox(height: 18),
+        _buildSectionLabel('TARGET BELAJAR HARIAN'),
+        const SizedBox(height: 10),
+        ...DailyStudyGoal.values.map((goal) {
           final isSelected = goal == _selectedGoal;
-          return _SelectableOptionCard(
+          return _buildOptionCard(
             isSelected: isSelected,
+            selectedBorder: GamePalette.tealTop,
+            selectedLip: GamePalette.tealLip,
             onTap: () => setState(() => _selectedGoal = goal),
-            title: goal.title,
-            trailingText: goal.tag,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    goal.durationLabel,
+                    style: GoogleFonts.fredoka(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                      color: GamePalette.navyDeep,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? GamePalette.tealTop
+                          : const Color(0xFFE0E7FF),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      goal.paceLabel,
+                      style: GoogleFonts.nunito(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: isSelected
+                            ? Colors.white
+                            : GamePalette.navyPill,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
         }),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.aquaSoft,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.aqua.withValues(alpha: 0.45)),
+            color: GamePalette.navyDeep.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: GamePalette.tealTop.withValues(alpha: 0.8),
+              width: 1.8,
+            ),
           ),
           child: Row(
             children: [
               const Icon(
-                Icons.auto_awesome_rounded,
-                color: AppColors.indigoDark,
-                size: 20,
+                Icons.lightbulb_rounded,
+                color: GamePalette.goldBright,
+                size: 22,
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Konsisten ${_selectedGoal.title} sudah cukup buat naik level tiap minggu!',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.indigoDark,
+                  'Konsisten beberapa menit setiap hari jauh lebih efektif untuk menjaga streak dan koinmu!',
+                  style: GoogleFonts.nunito(
+                    fontSize: 12.2,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white.withValues(alpha: 0.94),
                     height: 1.35,
                   ),
                 ),
@@ -463,86 +806,49 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  // Step 4 (04/04): Nama & Preview Karakter Awal
-  Widget _buildProfileStep() {
-    final starterHero = InitialData.characterOptions.firstWhere(
-      (c) => c.id == UserProfile.starterCharacterId,
-      orElse: () => InitialData.characterOptions.first,
-    );
-
+  Widget _buildProfileHeroStep() {
     return ListView(
-      key: const ValueKey('step_profile'),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+      key: const ValueKey('step_account'),
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       children: [
-        _buildQuestionHeader('Terakhir, siapa nama panggilanmu?'),
-        const SizedBox(height: 20),
-        const Text(
-          'Nama Kamu',
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+        _buildPromptHeader(
+          characterId: _starterCharacterId,
+          prompt: 'Terakhir! Siapa nama panggilanmu, Petualang?',
         ),
+        const SizedBox(height: 18),
+        _buildSectionLabel('NAMA PANGGILAN'),
         const SizedBox(height: 8),
-        TextField(
-          controller: _nameController,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _goNext(),
-          onChanged: (_) {
-            if (_nameError != null) setState(() => _nameError = null);
-          },
-          decoration: InputDecoration(
-            hintText: 'Contoh: Budi Santoso',
-            errorText: _nameError,
-            filled: true,
-            fillColor: AppColors.card,
-            prefixIcon: const Icon(Icons.person_outline_rounded),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.border, width: 1.5),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.border, width: 1.5),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.violet, width: 2),
-            ),
-          ),
-        ),
-        const SizedBox(height: 22),
-        const Text(
-          'Karakter Awal Kamu',
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Selesaikan misi untuk dapat koin & buka karakter lain di Toko!',
-          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 12),
         Container(
-          padding: const EdgeInsets.all(14),
-          decoration: AppTheme.clayCard(
-            color: AppColors.indigoSoft,
-            borderColor: AppColors.violet,
-            lipColor: const Color(0xFF4324A8).withValues(alpha: 0.25),
-            radius: 18,
-            borderWidth: 1.8,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                color: GamePalette.navyOutline,
+                offset: Offset(0, 4),
+                blurRadius: 0,
+              ),
+            ],
           ),
-          child: Row(
-            children: [
-              IllustratedCharacter(
-                characterId: starterHero.id,
-                level: 1,
-                size: 62,
+          child: TextField(
+            controller: _nameController,
+            onChanged: (_) {
+              setState(() {
+                if (_nameError != null) _nameError = null;
+              });
+            },
+            style: GoogleFonts.nunito(
+              fontWeight: FontWeight.w800,
+              color: GamePalette.navyDeep,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Contoh: Budi Santoso',
+              errorText: _nameError,
+              filled: true,
+              fillColor: const Color(0xFFFFFDF9),
+              prefixIcon: const Icon(
+                Icons.person_rounded,
+                color: GamePalette.skyPlusFace,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -569,250 +875,240 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.check_circle_rounded,
-                color: AppColors.violet,
-                size: 24,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(
+                  color: Colors.white,
+                  width: 2.2,
+                ),
               ),
-            ],
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(
+                  color: GamePalette.goldBright,
+                  width: 2.6,
+                ),
+              ),
+            ),
           ),
+        ),
+        const SizedBox(height: 22),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _buildSectionLabel('KOLEKSI HERO QUESTIFY'),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: GamePalette.navyPill,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
+              child: Text(
+                '${InitialData.characterOptions.length} HERO',
+                style: GoogleFonts.fredoka(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: GamePalette.goldBright,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Mulai gratis dengan Elf, lalu kumpulkan koin untuk membuka hero lain di Toko!',
+          style: GoogleFonts.nunito(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: Colors.white.withValues(alpha: 0.9),
+          ),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isNarrow = constraints.maxWidth < 330;
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 10,
+                childAspectRatio: isNarrow ? 0.78 : 0.84,
+              ),
+              itemCount: InitialData.characterOptions.length,
+              itemBuilder: (context, index) {
+                final option = InitialData.characterOptions[index];
+                final isStarter = option.id == UserProfile.starterCharacterId;
+                return GestureDetector(
+                  onTap: () {
+                    if (!isStarter) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            '${option.name} bisa dibuka di Toko dengan ${option.price} koin!',
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isStarter
+                          ? const Color(0xFFFFFBEB)
+                          : const Color(0xFFFFFDF9).withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isStarter
+                            ? GamePalette.goldBright
+                            : Colors.white,
+                        width: isStarter ? 2.8 : 1.8,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: isStarter
+                              ? GamePalette.goldLip
+                              : const Color(0xFF94A3B8),
+                          offset: const Offset(0, 4),
+                          blurRadius: 0,
+                        ),
+                      ],
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Opacity(
+                              opacity: isStarter ? 1.0 : 0.55,
+                              child: IllustratedCharacter(
+                                characterId: option.id,
+                                level: 1,
+                                size: isNarrow ? 44 : 50,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              option.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.fredoka(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: GamePalette.navyDeep,
+                              ),
+                            ),
+                            Text(
+                              isStarter ? 'GRATIS' : '🪙 ${option.price}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.nunito(
+                                fontSize: 10.2,
+                                fontWeight: FontWeight.w800,
+                                color: isStarter
+                                    ? const Color(0xFF15803D)
+                                    : const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (!isStarter)
+                          const Positioned(
+                            top: 0,
+                            right: 0,
+                            child: Icon(
+                              Icons.lock_rounded,
+                              size: 14,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          },
         ),
       ],
     );
   }
+}
 
-  // Step 5: Outro / Ready summary with typing animation
-  Widget _buildReadyStep() {
-    final name = _nameController.text.trim();
-    final displayName = name.isEmpty ? 'Pejuang' : name;
+class _GameBackButton extends StatelessWidget {
+  final VoidCallback onTap;
 
-    return Center(
-      key: const ValueKey('step_ready'),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TypingSpeechBubble(
-              text:
-                  'Mantap, $displayName! Jalur ${_selectedProfession.title} kamu sudah siap. Yuk taklukkan misi pertamamu!',
-              tailPosition: BubbleTailPosition.bottom,
-              textAlign: TextAlign.center,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              textStyle: AppTheme.spaceGrotesk(
-                fontSize: 16.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ).copyWith(height: 1.4),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                color: AppColors.goldSoft,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.gold, width: 2.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.gold.withValues(alpha: 0.22),
-                    blurRadius: 26,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: const IllustratedCharacter(
-                characterId: UserProfile.starterCharacterId,
-                level: 2,
-                size: 126,
-              ),
-            ),
-            const SizedBox(height: 22),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                _SummaryChip(
-                  icon: Icons.work_outline_rounded,
-                  label: _selectedProfession.title,
-                ),
-                _SummaryChip(
-                  icon: Icons.signal_cellular_alt_rounded,
-                  label: _selectedLevel.label,
-                ),
-                _SummaryChip(
-                  icon: Icons.schedule_rounded,
-                  label: _selectedGoal.title,
-                ),
-              ],
+  const _GameBackButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: GamePalette.navyPill,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2),
+          boxShadow: const [
+            BoxShadow(
+              color: GamePalette.navyOutline,
+              offset: Offset(0, 3),
+              blurRadius: 0,
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SelectableOptionCard extends StatelessWidget {
-  final bool isSelected;
-  final VoidCallback onTap;
-  final Widget? leading;
-  final String title;
-  final String? subtitle;
-  final String? trailingText;
-
-  const _SelectableOptionCard({
-    required this.isSelected,
-    required this.onTap,
-    this.leading,
-    required this.title,
-    this.subtitle,
-    this.trailingText,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 11),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.indigoSoft : AppColors.card,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: isSelected ? AppColors.violet : AppColors.border,
-              width: isSelected ? 2 : 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: isSelected
-                    ? AppColors.violet.withValues(alpha: 0.16)
-                    : AppColors.borderSubtle,
-                offset: const Offset(0, 3),
-                blurRadius: 0,
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              if (leading != null) ...[leading!, const SizedBox(width: 14)],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: isSelected
-                            ? AppColors.indigoDark
-                            : AppColors.textPrimary,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        style: const TextStyle(
-                          fontSize: 12.2,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (trailingText != null) ...[
-                const SizedBox(width: 10),
-                Text(
-                  trailingText!,
-                  style: AppTheme.spaceGrotesk(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: isSelected
-                        ? AppColors.violet
-                        : AppColors.textSecondary,
-                  ),
-                ),
-              ] else ...[
-                const SizedBox(width: 8),
-                Icon(
-                  isSelected
-                      ? Icons.check_circle_rounded
-                      : Icons.radio_button_unchecked_rounded,
-                  color: isSelected ? AppColors.violet : AppColors.textMuted,
-                ),
-              ],
-            ],
-          ),
+        child: const Icon(
+          Icons.arrow_back_rounded,
+          color: Colors.white,
+          size: 22,
         ),
       ),
     );
   }
 }
 
-class _SignalBars extends StatelessWidget {
-  final int activeBars;
-  final bool selected;
-
-  const _SignalBars({required this.activeBars, required this.selected});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 28,
-      height: 24,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List.generate(5, (index) {
-          final isFilled = index < activeBars;
-          return Container(
-            width: 4,
-            height: 7.0 + (index * 3.8),
-            decoration: BoxDecoration(
-              color: isFilled
-                  ? (selected ? AppColors.violet : AppColors.blue)
-                  : AppColors.borderSubtle,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-}
-
-class _SummaryChip extends StatelessWidget {
+class _GameSummaryChip extends StatelessWidget {
   final IconData icon;
   final String label;
 
-  const _SummaryChip({required this.icon, required this.label});
+  const _GameSummaryChip({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: const Color(0xFFFFFDF9),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.border, width: 1.5),
+        border: Border.all(color: GamePalette.tealTop, width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: GamePalette.tealLip,
+            offset: Offset(0, 3),
+            blurRadius: 0,
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: AppColors.violet),
+          Icon(icon, size: 15, color: GamePalette.eventPurpleBot),
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+            style: GoogleFonts.nunito(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: GamePalette.navyDeep,
             ),
           ),
         ],

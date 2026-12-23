@@ -1,29 +1,26 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-import '../theme/app_colors.dart';
+import 'game_ui.dart';
 
-enum BubbleTailPosition { left, bottom }
+enum BubbleTailDirection { bottom, left }
 
+/// Chunky RPG-style speech bubble with character-by-character typing animation.
 class TypingSpeechBubble extends StatefulWidget {
   final String text;
-  final BubbleTailPosition tailPosition;
+  final BubbleTailDirection tailDirection;
+  final Duration charDelay;
   final TextStyle? textStyle;
-  final TextAlign textAlign;
-  final Duration charDuration;
-  final EdgeInsetsGeometry padding;
-  final VoidCallback? onComplete;
+  final VoidCallback? onCompleted;
 
   const TypingSpeechBubble({
     super.key,
     required this.text,
-    this.tailPosition = BubbleTailPosition.left,
+    this.tailDirection = BubbleTailDirection.left,
+    this.charDelay = const Duration(milliseconds: 22),
     this.textStyle,
-    this.textAlign = TextAlign.left,
-    this.charDuration = const Duration(milliseconds: 26),
-    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-    this.onComplete,
+    this.onCompleted,
   });
 
   @override
@@ -31,20 +28,15 @@ class TypingSpeechBubble extends StatefulWidget {
 }
 
 class _TypingSpeechBubbleState extends State<TypingSpeechBubble> {
-  Timer? _typingTimer;
-  Timer? _cursorTimer;
+  Timer? _timer;
   int _visibleCount = 0;
   bool _cursorVisible = true;
-  bool _completed = false;
-  bool _initialized = false;
+  Timer? _cursorTimer;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_initialized) {
-      _initialized = true;
-      _startTyping();
-    }
+  void initState() {
+    super.initState();
+    _startTyping();
   }
 
   @override
@@ -56,234 +48,252 @@ class _TypingSpeechBubbleState extends State<TypingSpeechBubble> {
   }
 
   @override
-  void dispose() {
-    _typingTimer?.cancel();
-    _cursorTimer?.cancel();
-    super.dispose();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) &&
+        _visibleCount < widget.text.length) {
+      _timer?.cancel();
+      _cursorTimer?.cancel();
+      _visibleCount = widget.text.length;
+      _cursorVisible = false;
+    }
   }
 
   void _startTyping() {
-    _typingTimer?.cancel();
+    _timer?.cancel();
     _cursorTimer?.cancel();
 
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (reduceMotion || widget.text.isEmpty) {
-      _visibleCount = widget.text.length;
+    final chars = widget.text.characters;
+    if (chars.isEmpty) {
+      _visibleCount = 0;
       _cursorVisible = false;
-      _completed = true;
-      if (mounted) {
-        setState(() {});
-        widget.onComplete?.call();
-      }
       return;
     }
 
     _visibleCount = 0;
-    _completed = false;
     _cursorVisible = true;
 
     _cursorTimer = Timer.periodic(const Duration(milliseconds: 420), (_) {
-      if (!mounted || _completed) return;
+      if (!mounted) return;
+      if (_visibleCount >= chars.length) {
+        _cursorTimer?.cancel();
+        setState(() => _cursorVisible = false);
+        return;
+      }
       setState(() => _cursorVisible = !_cursorVisible);
     });
 
-    _typingTimer = Timer.periodic(widget.charDuration, (timer) {
+    _timer = Timer.periodic(widget.charDelay, (timer) {
       if (!mounted) {
         timer.cancel();
         return;
       }
-      if (_visibleCount >= widget.text.length) {
+      if (_visibleCount >= chars.length) {
         timer.cancel();
         _cursorTimer?.cancel();
-        setState(() {
-          _completed = true;
-          _cursorVisible = false;
-        });
-        widget.onComplete?.call();
+        setState(() => _cursorVisible = false);
+        widget.onCompleted?.call();
         return;
       }
       setState(() => _visibleCount++);
     });
   }
 
-  void _skipToEnd() {
-    if (_completed) return;
-    _typingTimer?.cancel();
+  @override
+  void dispose() {
+    _timer?.cancel();
     _cursorTimer?.cancel();
-    setState(() {
-      _visibleCount = widget.text.length;
-      _completed = true;
-      _cursorVisible = false;
-    });
-    widget.onComplete?.call();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final visibleText = widget.text.substring(
-      0,
-      _visibleCount.clamp(0, widget.text.length),
-    );
-    final hiddenText = widget.text.substring(
-      _visibleCount.clamp(0, widget.text.length),
-    );
+    final fullChars = widget.text.characters;
+    final shownText = fullChars.take(_visibleCount).toString();
+    final isTyping = _visibleCount < fullChars.length;
 
-    final effectiveStyle =
-        widget.textStyle ??
-        AppTheme.spaceGrotesk(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
-        ).copyWith(height: 1.35);
+    final style = widget.textStyle ??
+        GoogleFonts.nunito(
+          fontSize: widget.tailDirection == BubbleTailDirection.bottom
+              ? 17.5
+              : 14.5,
+          fontWeight: FontWeight.w800,
+          color: GamePalette.navyDeep,
+          height: 1.32,
+        );
 
-    final bubble = GestureDetector(
-      onTap: _skipToEnd,
-      child: Container(
-        padding: widget.padding,
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border, width: 1.8),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.violet.withValues(alpha: 0.08),
-              offset: const Offset(0, 4),
-              blurRadius: 0,
+    final bubble = CustomPaint(
+      painter: _SpeechBubblePainter(
+        tailDirection: widget.tailDirection,
+        fillColor: const Color(0xFFFFFDF9),
+        borderColor: GamePalette.tealTop,
+        lipColor: GamePalette.tealLip,
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          widget.tailDirection == BubbleTailDirection.left ? 24 : 20,
+          14,
+          18,
+          widget.tailDirection == BubbleTailDirection.bottom ? 26 : 16,
+        ),
+        child: Stack(
+          children: [
+            // Invisible full text reserves final height so layout never jumps while typing
+            Opacity(
+              opacity: 0,
+              child: Text(
+                widget.text,
+                style: style,
+                textAlign: widget.tailDirection == BubbleTailDirection.bottom
+                    ? TextAlign.center
+                    : TextAlign.left,
+              ),
+            ),
+            Text.rich(
+              TextSpan(
+                style: style,
+                children: [
+                  TextSpan(text: shownText),
+                  if (isTyping && _cursorVisible)
+                    const TextSpan(
+                      text: '▍',
+                      style: TextStyle(color: GamePalette.eventPurpleBot),
+                    ),
+                ],
+              ),
+              textAlign: widget.tailDirection == BubbleTailDirection.bottom
+                  ? TextAlign.center
+                  : TextAlign.left,
             ),
           ],
-        ),
-        child: Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(text: visibleText, style: effectiveStyle),
-              if (!_completed)
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 120),
-                    opacity: _cursorVisible ? 1.0 : 0.0,
-                    child: Container(
-                      width: 2.2,
-                      height: (effectiveStyle.fontSize ?? 15) * 1.15,
-                      margin: const EdgeInsets.only(left: 1.5, right: 1),
-                      decoration: BoxDecoration(
-                        color: AppColors.violet,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                ),
-              // Keep full bubble height stable while typing (no layout jump)
-              TextSpan(
-                text: hiddenText,
-                style: effectiveStyle.copyWith(color: Colors.transparent),
-              ),
-            ],
-          ),
-          textAlign: widget.textAlign,
         ),
       ),
     );
 
-    if (widget.tailPosition == BubbleTailPosition.bottom) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          bubble,
-          Transform.translate(
-            offset: const Offset(0, -1.6),
-            child: CustomPaint(
-              size: const Size(20, 11),
-              painter: _BubbleTailPainter(
-                direction: BubbleTailPosition.bottom,
-                fillColor: AppColors.card,
-                borderColor: AppColors.border,
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Transform.translate(
-          offset: const Offset(1.8, 0),
-          child: CustomPaint(
-            size: const Size(10, 18),
-            painter: _BubbleTailPainter(
-              direction: BubbleTailPosition.left,
-              fillColor: AppColors.card,
-              borderColor: AppColors.border,
-            ),
-          ),
-        ),
-        Expanded(child: bubble),
-      ],
+    return GestureDetector(
+      onTap: () {
+        if (isTyping) {
+          _timer?.cancel();
+          _cursorTimer?.cancel();
+          setState(() {
+            _visibleCount = fullChars.length;
+            _cursorVisible = false;
+          });
+          widget.onCompleted?.call();
+        }
+      },
+      child: bubble,
     );
   }
 }
 
-class _BubbleTailPainter extends CustomPainter {
-  final BubbleTailPosition direction;
+class _SpeechBubblePainter extends CustomPainter {
+  final BubbleTailDirection tailDirection;
   final Color fillColor;
   final Color borderColor;
+  final Color lipColor;
 
-  const _BubbleTailPainter({
-    required this.direction,
+  _SpeechBubblePainter({
+    required this.tailDirection,
     required this.fillColor,
     required this.borderColor,
+    required this.lipColor,
   });
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final fillPaint = Paint()
-      ..color = fillColor
-      ..style = PaintingStyle.fill;
-
-    final borderPaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
+  Path _buildBubblePath(Size size, {double offsetY = 0}) {
+    const radius = 18.0;
+    const tailSize = 11.0;
     final path = Path();
-    final strokePath = Path();
 
-    if (direction == BubbleTailPosition.bottom) {
-      path
-        ..moveTo(0, 0)
-        ..lineTo(size.width / 2, size.height)
-        ..lineTo(size.width, 0)
-        ..close();
-
-      strokePath
-        ..moveTo(0, 0)
-        ..lineTo(size.width / 2, size.height)
-        ..lineTo(size.width, 0);
+    if (tailDirection == BubbleTailDirection.bottom) {
+      final bodyBottom = size.height - tailSize - 3;
+      final cx = size.width / 2;
+      path.moveTo(radius, offsetY);
+      path.lineTo(size.width - radius, offsetY);
+      path.quadraticBezierTo(size.width, offsetY, size.width, offsetY + radius);
+      path.lineTo(size.width, bodyBottom - radius + offsetY);
+      path.quadraticBezierTo(
+        size.width,
+        bodyBottom + offsetY,
+        size.width - radius,
+        bodyBottom + offsetY,
+      );
+      path.lineTo(cx + 10, bodyBottom + offsetY);
+      path.lineTo(cx, size.height - 3 + offsetY);
+      path.lineTo(cx - 10, bodyBottom + offsetY);
+      path.lineTo(radius, bodyBottom + offsetY);
+      path.quadraticBezierTo(
+        0,
+        bodyBottom + offsetY,
+        0,
+        bodyBottom - radius + offsetY,
+      );
+      path.lineTo(0, offsetY + radius);
+      path.quadraticBezierTo(0, offsetY, radius, offsetY);
     } else {
-      path
-        ..moveTo(size.width, 0)
-        ..lineTo(0, size.height / 2)
-        ..lineTo(size.width, size.height)
-        ..close();
-
-      strokePath
-        ..moveTo(size.width, 0)
-        ..lineTo(0, size.height / 2)
-        ..lineTo(size.width, size.height);
+      const bodyLeft = tailSize;
+      final bodyBottom = size.height - 3;
+      final cy = (bodyBottom * 0.5).clamp(24.0, bodyBottom - 20.0);
+      path.moveTo(bodyLeft + radius, offsetY);
+      path.lineTo(size.width - radius, offsetY);
+      path.quadraticBezierTo(size.width, offsetY, size.width, offsetY + radius);
+      path.lineTo(size.width, bodyBottom - radius + offsetY);
+      path.quadraticBezierTo(
+        size.width,
+        bodyBottom + offsetY,
+        size.width - radius,
+        bodyBottom + offsetY,
+      );
+      path.lineTo(bodyLeft + radius, bodyBottom + offsetY);
+      path.quadraticBezierTo(
+        bodyLeft,
+        bodyBottom + offsetY,
+        bodyLeft,
+        bodyBottom - radius + offsetY,
+      );
+      path.lineTo(bodyLeft, cy + 8 + offsetY);
+      path.lineTo(0, cy + offsetY);
+      path.lineTo(bodyLeft, cy - 8 + offsetY);
+      path.lineTo(bodyLeft, offsetY + radius);
+      path.quadraticBezierTo(bodyLeft, offsetY, bodyLeft + radius, offsetY);
     }
-
-    canvas.drawPath(path, fillPaint);
-    canvas.drawPath(strokePath, borderPaint);
+    path.close();
+    return path;
   }
 
   @override
-  bool shouldRepaint(covariant _BubbleTailPainter oldDelegate) {
-    return oldDelegate.direction != direction ||
+  void paint(Canvas canvas, Size size) {
+    // Hard chunky 3D lip underneath
+    final lipPath = _buildBubblePath(size, offsetY: 3.5);
+    canvas.drawPath(
+      lipPath,
+      Paint()
+        ..color = lipColor
+        ..style = PaintingStyle.fill,
+    );
+
+    final mainPath = _buildBubblePath(size, offsetY: 0);
+    canvas.drawPath(
+      mainPath,
+      Paint()
+        ..color = fillColor
+        ..style = PaintingStyle.fill,
+    );
+
+    canvas.drawPath(
+      mainPath,
+      Paint()
+        ..color = borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpeechBubblePainter oldDelegate) {
+    return oldDelegate.tailDirection != tailDirection ||
         oldDelegate.fillColor != fillColor ||
-        oldDelegate.borderColor != borderColor;
+        oldDelegate.borderColor != borderColor ||
+        oldDelegate.lipColor != lipColor;
   }
 }

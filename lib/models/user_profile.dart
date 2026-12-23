@@ -60,7 +60,7 @@ enum CareerProfession {
     required this.badgeLabel,
   });
 
-  static List<CareerProfession> get availableProfessions => const [
+  static const List<CareerProfession> availableProfessions = [
     uiux,
     programmer,
     dataAnalyst,
@@ -68,68 +68,43 @@ enum CareerProfession {
   ];
 
   static CareerProfession fromId(String? id) {
-    switch (id) {
-      case 'web_dev':
-      case 'programmer':
-        return CareerProfession.webDev;
-      case 'mobile_dev':
-      case 'qa_engineer':
-        return CareerProfession.mobileDev;
-      case 'game_dev':
-      case 'cybersecurity':
-        return CareerProfession.gameDev;
-      case 'data_analyst':
-        return CareerProfession.dataAnalyst;
-      case 'uiux':
-        return CareerProfession.uiux;
-      default:
-        return CareerProfession.webDev;
-    }
+    return CareerProfession.values.firstWhere(
+      (p) => p.id == id,
+      orElse: () => CareerProfession.uiux,
+    );
   }
 }
 
 enum ExperienceLevel {
-  beginner(
-    id: 'pemula',
-    title: 'Baru mulai dari nol',
-    label: 'Pemula',
-    bars: 1,
+  newbie(
+    id: 'newbie',
+    title: 'Pemula Banget',
+    subtitle: 'Baru pertama kali kenalan dengan bidang ini',
   ),
-  basics(
-    id: 'dasar',
-    title: 'Tahu dasar-dasarnya',
-    label: 'Pemula+',
-    bars: 2,
+  beginner(
+    id: 'beginner',
+    title: 'Tahu Dasar-dasarnya',
+    subtitle: 'Sudah paham beberapa istilah & konsep umum',
   ),
   intermediate(
-    id: 'menengah',
-    title: 'Bisa bikin project sederhana',
-    label: 'Menengah',
-    bars: 3,
+    id: 'intermediate',
+    title: 'Menengah',
+    subtitle: 'Pernah mengerjakan tugas atau proyek kecil',
   ),
-  proficient(
-    id: 'lanjut',
-    title: 'Sudah terbiasa & paham alur kerja',
-    label: 'Lanjut',
-    bars: 4,
-  ),
-  advanced(
-    id: 'mahir',
-    title: 'Siap hadapi studi kasus kompleks',
-    label: 'Mahir',
-    bars: 5,
+  jobReady(
+    id: 'job_ready',
+    title: 'Siap Kerja',
+    subtitle: 'Fokus mempertajam portofolio & wawancara',
   );
 
   final String id;
   final String title;
-  final String label;
-  final int bars;
+  final String subtitle;
 
   const ExperienceLevel({
     required this.id,
     required this.title,
-    required this.label,
-    required this.bars,
+    required this.subtitle,
   });
 
   static ExperienceLevel fromId(String? id) {
@@ -140,50 +115,71 @@ enum ExperienceLevel {
   }
 }
 
-enum DailyGoal {
-  casual(minutes: 5, title: '5 menit / hari', tag: 'Santai'),
-  regular(minutes: 10, title: '10 menit / hari', tag: 'Rutin'),
-  serious(minutes: 15, title: '15 menit / hari', tag: 'Serius'),
-  intense(minutes: 20, title: '20 menit / hari', tag: 'Fokus');
+enum DailyStudyGoal {
+  casual(
+    id: 'casual',
+    durationLabel: '5 menit / hari',
+    paceLabel: 'Santai',
+    minutesPerDay: 5,
+  ),
+  regular(
+    id: 'regular',
+    durationLabel: '10 menit / hari',
+    paceLabel: 'Rutin',
+    minutesPerDay: 10,
+  ),
+  serious(
+    id: 'serious',
+    durationLabel: '15 menit / hari',
+    paceLabel: 'Serius',
+    minutesPerDay: 15,
+  ),
+  intense(
+    id: 'intense',
+    durationLabel: '20 menit / hari',
+    paceLabel: 'Intens',
+    minutesPerDay: 20,
+  );
 
-  final int minutes;
-  final String title;
-  final String tag;
+  final String id;
+  final String durationLabel;
+  final String paceLabel;
+  final int minutesPerDay;
 
-  const DailyGoal({
-    required this.minutes,
-    required this.title,
-    required this.tag,
+  const DailyStudyGoal({
+    required this.id,
+    required this.durationLabel,
+    required this.paceLabel,
+    required this.minutesPerDay,
   });
 
-  static DailyGoal fromMinutes(int? minutes) {
-    return DailyGoal.values.firstWhere(
-      (g) => g.minutes == minutes,
-      orElse: () => DailyGoal.regular,
+  static DailyStudyGoal fromId(String? id) {
+    return DailyStudyGoal.values.firstWhere(
+      (g) => g.id == id,
+      orElse: () => DailyStudyGoal.regular,
     );
   }
 }
 
 class UserProfile {
   static const int starterCharacterId = 3; // Elf — karakter awal gratis
-  static const int starterCoins = 150;
+  static const int starterCoins = 50;
   static const int maxEnergy = 5;
-  static const int starterGems = 30;
 
   final String email;
   final String password;
   final String name;
   final CareerProfession profession;
   final ExperienceLevel experienceLevel;
-  final DailyGoal dailyGoal;
-  final int characterId; // 0..5
+  final DailyStudyGoal dailyGoal;
+  final int characterId; // 0..8
   final int coins;
   final int gems;
   final int energy;
   final int leaderboardPoints;
   final List<int> unlockedCharacterIds;
-  final List<String> claimedAchievementIds;
   final List<String> completedChallengeIds;
+  final List<String> claimedAchievementIds;
 
   const UserProfile({
     this.email = '',
@@ -191,20 +187,22 @@ class UserProfile {
     required this.name,
     required this.profession,
     this.experienceLevel = ExperienceLevel.beginner,
-    this.dailyGoal = DailyGoal.regular,
+    this.dailyGoal = DailyStudyGoal.regular,
     this.characterId = starterCharacterId,
     this.coins = starterCoins,
-    this.gems = starterGems,
+    this.gems = 0,
     this.energy = maxEnergy,
     this.leaderboardPoints = 0,
     this.unlockedCharacterIds = const [starterCharacterId],
-    this.claimedAchievementIds = const [],
     this.completedChallengeIds = const [],
+    this.claimedAchievementIds = const [],
   });
 
   bool isCharacterUnlocked(int id) => unlockedCharacterIds.contains(id);
-  bool isAchievementClaimed(String id) => claimedAchievementIds.contains(id);
+
   bool isChallengeCompleted(String id) => completedChallengeIds.contains(id);
+
+  bool isAchievementClaimed(String id) => claimedAchievementIds.contains(id);
 
   UserProfile copyWith({
     String? email,
@@ -212,15 +210,15 @@ class UserProfile {
     String? name,
     CareerProfession? profession,
     ExperienceLevel? experienceLevel,
-    DailyGoal? dailyGoal,
+    DailyStudyGoal? dailyGoal,
     int? characterId,
     int? coins,
     int? gems,
     int? energy,
     int? leaderboardPoints,
     List<int>? unlockedCharacterIds,
-    List<String>? claimedAchievementIds,
     List<String>? completedChallengeIds,
+    List<String>? claimedAchievementIds,
   }) {
     return UserProfile(
       email: email ?? this.email,
@@ -235,10 +233,10 @@ class UserProfile {
       energy: energy ?? this.energy,
       leaderboardPoints: leaderboardPoints ?? this.leaderboardPoints,
       unlockedCharacterIds: unlockedCharacterIds ?? this.unlockedCharacterIds,
-      claimedAchievementIds:
-          claimedAchievementIds ?? this.claimedAchievementIds,
       completedChallengeIds:
           completedChallengeIds ?? this.completedChallengeIds,
+      claimedAchievementIds:
+          claimedAchievementIds ?? this.claimedAchievementIds,
     );
   }
 
@@ -248,39 +246,46 @@ class UserProfile {
     'name': name,
     'professionId': profession.id,
     'experienceLevelId': experienceLevel.id,
-    'dailyGoalMinutes': dailyGoal.minutes,
+    'dailyGoalId': dailyGoal.id,
     'characterId': characterId,
     'coins': coins,
     'gems': gems,
     'energy': energy,
     'leaderboardPoints': leaderboardPoints,
     'unlockedCharacterIds': unlockedCharacterIds,
-    'claimedAchievementIds': claimedAchievementIds,
     'completedChallengeIds': completedChallengeIds,
+    'claimedAchievementIds': claimedAchievementIds,
   };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     final rawUnlocked = json['unlockedCharacterIds'];
     final unlocked = rawUnlocked is List
-        ? rawUnlocked.whereType<int>().toSet().toList()
+        ? rawUnlocked
+              .whereType<int>()
+              .where((id) => id >= 0 && id <= 8)
+              .toSet()
+              .toList()
         : <int>[starterCharacterId];
     if (!unlocked.contains(starterCharacterId)) {
       unlocked.add(starterCharacterId);
     }
 
-    final savedChar = json['characterId'] as int? ?? starterCharacterId;
+    final rawSavedChar = json['characterId'] as int? ?? starterCharacterId;
+    final savedChar = (rawSavedChar >= 0 && rawSavedChar <= 8)
+        ? rawSavedChar
+        : starterCharacterId;
     if (!unlocked.contains(savedChar)) {
       unlocked.add(savedChar);
     }
 
-    final rawClaimed = json['claimedAchievementIds'];
-    final claimed = rawClaimed is List
-        ? rawClaimed.whereType<String>().toSet().toList()
-        : <String>[];
-
     final rawChallenges = json['completedChallengeIds'];
     final completedChallenges = rawChallenges is List
         ? rawChallenges.whereType<String>().toSet().toList()
+        : <String>[];
+
+    final rawAchievements = json['claimedAchievementIds'];
+    final claimedAchievements = rawAchievements is List
+        ? rawAchievements.whereType<String>().toSet().toList()
         : <String>[];
 
     return UserProfile(
@@ -291,15 +296,15 @@ class UserProfile {
       experienceLevel: ExperienceLevel.fromId(
         json['experienceLevelId'] as String?,
       ),
-      dailyGoal: DailyGoal.fromMinutes(json['dailyGoalMinutes'] as int?),
+      dailyGoal: DailyStudyGoal.fromId(json['dailyGoalId'] as String?),
       characterId: savedChar,
       coins: json['coins'] as int? ?? starterCoins,
-      gems: json['gems'] as int? ?? starterGems,
-      energy: (json['energy'] as int? ?? maxEnergy).clamp(0, maxEnergy),
+      gems: json['gems'] as int? ?? 0,
+      energy: json['energy'] as int? ?? maxEnergy,
       leaderboardPoints: json['leaderboardPoints'] as int? ?? 0,
       unlockedCharacterIds: unlocked,
-      claimedAchievementIds: claimed,
       completedChallengeIds: completedChallenges,
+      claimedAchievementIds: claimedAchievements,
     );
   }
 }

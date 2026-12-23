@@ -14,7 +14,6 @@ import 'auth_screen.dart';
 import 'career_select_screen.dart';
 import 'case_studies_tab.dart';
 import 'leaderboard_tab.dart';
-import 'mission_detail_sheet.dart';
 import 'missions_tab.dart';
 import 'profile_edit_sheet.dart';
 import 'profile_tab.dart';

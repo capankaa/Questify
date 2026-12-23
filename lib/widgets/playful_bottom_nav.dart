@@ -196,7 +196,7 @@ class _GameNavTabState extends State<_GameNavTab> {
                   ),
                 ),
 
-                // Floating EVENT / NEW pill tag above icon (like reference image!)
+                // Floating EVENT / NEW pill tag above icon
                 if (item.tagText != null)
                   Positioned(
                     top: -6,
@@ -242,7 +242,7 @@ class _GameNavTabState extends State<_GameNavTab> {
                     ),
                   ),
 
-                // Glossy dark-navy rounded pill label badge (exact match to screenshot!)
+                // Glossy dark-navy rounded pill label badge
                 Positioned(
                   left: 0,
                   right: 0,
