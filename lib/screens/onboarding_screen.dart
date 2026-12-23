@@ -197,7 +197,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         ),
         const SizedBox(height: 18),
-        ...CareerProfession.values.map((prof) {
+        ...CareerProfession.availableProfessions.map((prof) {
           final isSelected = prof == _selectedProfession;
           return GestureDetector(
             onTap: () => setState(() => _selectedProfession = prof),
