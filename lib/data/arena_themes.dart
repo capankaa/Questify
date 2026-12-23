@@ -60,6 +60,7 @@ class CareerMapStyle {
       case CareerProfession.programmer:
       case CareerProfession.cybersecurity:
       case CareerProfession.qaEngineer:
+      case CareerProfession.mobileDev:
       case CareerProfession.webDev:
         return const CareerMapStyle(
           levelAssets: [
@@ -642,6 +643,7 @@ class ArenaThemes {
       case CareerProfession.programmer:
       case CareerProfession.cybersecurity:
       case CareerProfession.qaEngineer:
+      case CareerProfession.mobileDev:
       case CareerProfession.webDev:
         return _webDevArenas[safeIdx];
       case CareerProfession.cybersecurity:

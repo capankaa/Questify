@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../data/initial_data.dart';
 import '../models/user_profile.dart';
 import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/game_ui.dart';
 import '../widgets/illustrated_character.dart';
 import '../widgets/profession_illustration.dart';
 import '../widgets/typing_speech_bubble.dart';

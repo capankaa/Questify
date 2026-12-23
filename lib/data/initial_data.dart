@@ -1,4 +1,5 @@
 import '../models/mission.dart';
+import 'mission_expansion.dart';
 import '../models/postmortem_item.dart';
 import '../models/user_profile.dart';
 import 'professions/cybersecurity_missions.dart';
