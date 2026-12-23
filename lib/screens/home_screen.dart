@@ -5,6 +5,7 @@ import '../models/mission.dart';
 import '../models/user_profile.dart';
 import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/achievement_banner.dart';
 import '../widgets/level_up_dialog.dart';
 import '../widgets/playful_bottom_nav.dart';
 import 'achievements_tab.dart';
@@ -102,10 +103,20 @@ class _HomeScreenState extends State<HomeScreen> {
         .length;
     final newLevel = InitialData.getLevelInfo(completedCount).level;
 
+    final previousProfile = _profile;
+    final previousMissions = List<Mission>.from(_missions);
+
     setState(() {
       _missions = updated;
       _profile = updatedProfile;
     });
+
+    _notifyNewlyUnlockedAchievements(
+      oldProfile: previousProfile,
+      oldMissions: previousMissions,
+      newProfile: updatedProfile,
+      newMissions: updated,
+    );
 
     await showDialog<void>(
       context: context,
@@ -151,7 +162,14 @@ class _HomeScreenState extends State<HomeScreen> {
     await _storage.saveProfile(updatedProfile);
     if (!mounted) return;
 
+    final previousProfile = _profile;
     setState(() => _profile = updatedProfile);
+    _notifyNewlyUnlockedAchievements(
+      oldProfile: previousProfile,
+      oldMissions: _missions,
+      newProfile: updatedProfile,
+      newMissions: _missions,
+    );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${option.name} berhasil dibeli & langsung dipakai!'),
@@ -165,7 +183,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final updatedProfile = _profile.copyWith(characterId: characterId);
     await _storage.saveProfile(updatedProfile);
     if (!mounted) return;
+    final previousProfile = _profile;
     setState(() => _profile = updatedProfile);
+    _notifyNewlyUnlockedAchievements(
+      oldProfile: previousProfile,
+      oldMissions: _missions,
+      newProfile: updatedProfile,
+      newMissions: _missions,
+    );
   }
 
   Future<void> _handleSubmitCaseStudy(
@@ -199,10 +224,20 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (!mounted) return;
 
+    final previousProfile = _profile;
+    final previousMissions = List<Mission>.from(_missions);
+
     setState(() {
       _missions = updated;
       _profile = updatedProfile;
     });
+
+    _notifyNewlyUnlockedAchievements(
+      oldProfile: previousProfile,
+      oldMissions: previousMissions,
+      newProfile: updatedProfile,
+      newMissions: updated,
+    );
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -214,6 +249,87 @@ class _HomeScreenState extends State<HomeScreen> {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  void _notifyNewlyUnlockedAchievements({
+    required UserProfile oldProfile,
+    required List<Mission> oldMissions,
+    required UserProfile newProfile,
+    required List<Mission> newMissions,
+  }) {
+    final oldCompleted = oldMissions
+        .where((m) => m.status == MissionStatus.completed)
+        .length;
+    final newCompleted = newMissions
+        .where((m) => m.status == MissionStatus.completed)
+        .length;
+
+    final oldChallenges = oldMissions
+        .where((m) => m.partOrder == 1 && m.isCaseStudySubmitted)
+        .length;
+    final newChallenges = newMissions
+        .where((m) => m.partOrder == 1 && m.isCaseStudySubmitted)
+        .length;
+
+    final oldHeroes = oldProfile.unlockedCharacterIds.length;
+    final newHeroes = newProfile.unlockedCharacterIds.length;
+    final totalMissions = newMissions.isEmpty ? 15 : newMissions.length;
+
+    final checks = [
+      (
+        title: 'Langkah Pertama',
+        description: 'Selesaikan 1 misi pertama',
+        icon: Icons.flag_rounded,
+        wasUnlocked: oldCompleted >= 1,
+        isUnlocked: newCompleted >= 1,
+      ),
+      (
+        title: 'Penjelajah Muda',
+        description: 'Selesaikan 3 misi di peta',
+        icon: Icons.explore_rounded,
+        wasUnlocked: oldCompleted >= 3,
+        isUnlocked: newCompleted >= 3,
+      ),
+      (
+        title: 'Penakluk Arena',
+        description: 'Selesaikan 8 misi di peta',
+        icon: Icons.shield_rounded,
+        wasUnlocked: oldCompleted >= 8,
+        isUnlocked: newCompleted >= 8,
+      ),
+      (
+        title: 'Master Questify',
+        description: 'Tamatkan semua $totalMissions misi',
+        icon: Icons.workspace_premium_rounded,
+        wasUnlocked: oldCompleted >= totalMissions,
+        isUnlocked: newCompleted >= totalMissions,
+      ),
+      (
+        title: 'Problem Solver',
+        description: 'Kumpulkan 1 challenge',
+        icon: Icons.emoji_events_rounded,
+        wasUnlocked: oldChallenges >= 1,
+        isUnlocked: newChallenges >= 1,
+      ),
+      (
+        title: 'Kolektor Hero',
+        description: 'Buka minimal 2 karakter',
+        icon: Icons.groups_rounded,
+        wasUnlocked: oldHeroes >= 2,
+        isUnlocked: newHeroes >= 2,
+      ),
+    ];
+
+    for (final item in checks) {
+      if (!item.wasUnlocked && item.isUnlocked) {
+        showAchievementBanner(
+          context,
+          title: item.title,
+          description: item.description,
+          icon: item.icon,
+        );
+      }
+    }
   }
 
   Future<void> _handleResetProgress() async {
