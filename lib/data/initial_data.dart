@@ -1,7 +1,6 @@
 import '../models/mission.dart';
 import '../models/postmortem_item.dart';
 import '../models/user_profile.dart';
-import 'mission_expansion.dart';
 import 'professions/cybersecurity_missions.dart';
 import 'professions/data_analyst_missions.dart';
 import 'professions/programmer_missions.dart';
@@ -74,56 +73,55 @@ class InitialData {
   ];
 
   static LevelInfo getLevelInfo(int completedStages) {
-    // 5 Level in 1 Arena: Lv1 (5 misi), Lv2 (7 misi), Lv3 (9 misi), Lv4 (11 misi), Lv5 (13 misi)
-    if (completedStages < 5) {
+    if (completedStages < 3) {
       return const LevelInfo(
         level: 1,
-        title: 'Lembah Pemula',
-        subtitle: '5 misi • Pondasi petualangan',
+        title: 'Maba Bingung',
+        subtitle: 'Baru mulai eksplorasi jalur karier',
+      );
+    } else if (completedStages < 6) {
+      return const LevelInfo(
+        level: 2,
+        title: 'Perintis Portofolio',
+        subtitle: 'Mulai mengumpulkan karya nyata',
+      );
+    } else if (completedStages < 9) {
+      return const LevelInfo(
+        level: 3,
+        title: 'Pejuang Magang',
+        subtitle: 'Terbiasa dengan proses terstruktur',
       );
     } else if (completedStages < 12) {
       return const LevelInfo(
-        level: 2,
-        title: 'Hutan Strategi',
-        subtitle: '7 misi • Alur & strategi',
-      );
-    } else if (completedStages < 21) {
-      return const LevelInfo(
-        level: 3,
-        title: 'Ngarai Tantangan',
-        subtitle: '9 misi • Eksekusi & kasus nyata',
-      );
-    } else if (completedStages < 32) {
-      return const LevelInfo(
         level: 4,
-        title: 'Puncak Salju',
-        subtitle: '11 misi • Pengujian & validasi',
+        title: 'Kandidat Unggulan',
+        subtitle: 'Siap bersaing di seleksi industri',
       );
     } else {
       return const LevelInfo(
         level: 5,
-        title: 'Benteng Puncak',
-        subtitle: '13 misi • Juara petualangan',
+        title: 'Siap Kerja',
+        subtitle: 'Portofolio matang & teruji',
       );
     }
   }
 
   static List<Mission> getMissionsForProfession(CareerProfession profession) {
-    final seed = switch (profession) {
-      CareerProfession.webDev => buildProgrammerMissions(),
-      CareerProfession.mobileDev => buildQaEngineerMissions(),
-      CareerProfession.gameDev => buildCybersecurityMissions(),
-      CareerProfession.dataAnalyst => buildDataAnalystMissions(),
-      CareerProfession.uiux => buildUiUxMissions(),
-    };
-    return MissionExpansion.buildFullArena(
-      profession: profession,
-      seedMissions: seed,
-    );
+    switch (profession) {
+      case CareerProfession.uiux:
+        return buildUiUxMissions();
+      case CareerProfession.programmer:
+        return buildProgrammerMissions();
+      case CareerProfession.dataAnalyst:
+        return buildDataAnalystMissions();
+      case CareerProfession.cybersecurity:
+        return buildCybersecurityMissions();
+      case CareerProfession.qaEngineer:
+        return buildQaEngineerMissions();
+    }
   }
 
-  static List<Mission> getInitialMissions() =>
-      getMissionsForProfession(CareerProfession.uiux);
+  static List<Mission> getInitialMissions() => buildUiUxMissions();
 
   static List<PostmortemItem> getInitialPostmortems() {
     return [

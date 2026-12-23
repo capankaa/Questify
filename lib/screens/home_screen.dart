@@ -14,7 +14,6 @@ import 'auth_screen.dart';
 import 'career_select_screen.dart';
 import 'case_studies_tab.dart';
 import 'leaderboard_tab.dart';
-import 'mission_detail_sheet.dart';
 import 'missions_tab.dart';
 import 'profile_edit_sheet.dart';
 import 'profile_tab.dart';
@@ -279,46 +278,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _handleResetProgress() async {
     final reset = await _storage.resetMissions(profession: _profile.profession);
-  Future<void> _handleSubmitCaseStudy(
-    Mission mission,
-    MissionSubmissionResult result,
-  ) async {
-    final updated = List<Mission>.from(_missions);
-    final idx = updated.indexWhere((m) => m.id == mission.id);
-    if (idx == -1) return;
-
-    final alreadySubmitted = updated[idx].isCaseStudySubmitted;
-    updated[idx] = updated[idx].copyWith(
-      checkedRequirements: result.checkedRequirements,
-      submissionUrl: result.submissionUrl,
-      processNotes: result.processNotes,
-      completedAt: DateTime.now(),
-    );
-
-    final bonusCoins = alreadySubmitted ? 0 : 50;
-    final bonusPoints = alreadySubmitted ? 0 : 100;
-    final updatedProfile = bonusCoins > 0
-        ? _profile.copyWith(
-            coins: _profile.coins + bonusCoins,
-            leaderboardPoints: _profile.leaderboardPoints + bonusPoints,
-          )
-        : _profile;
-
-    await _storage.saveMissions(updated, profession: _profile.profession);
-    if (bonusCoins > 0) {
-      await _storage.saveProfile(updatedProfile);
-    }
     if (!mounted) return;
     setState(() => _missions = reset);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Progres misi direset ke Misi 1 (Level 1).'),
-      SnackBar(
-        content: Text(
-          bonusCoins > 0
-              ? 'Studi Kasus "${mission.title}" dikumpulkan! +$bonusCoins koin & +$bonusPoints poin leaderboard.'
-              : 'Studi Kasus "${mission.title}" berhasil diperbarui di Portofolio!',
-        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -392,7 +356,6 @@ class _HomeScreenState extends State<HomeScreen> {
         profile: _profile,
         missions: _missions,
         onCompleteChallenge: _handleCompleteChallenge,
-        onOpenStore: () => setState(() => _currentIndex = 4),
       ),
       AchievementsTab(
         profile: _profile,
@@ -400,12 +363,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onClaimReward: _handleClaimReward,
         onOpenCharacters: () => setState(() => _currentIndex = 4),
       ),
-      LeaderboardTab(
       LeaderboardTab(profile: _profile),
-      StoreTab(
-        profile: _profile,
-        missions: _missions,
-      ),
       ProfileTab(
         profile: _profile,
         missions: _missions,
@@ -473,7 +431,6 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Rank',
             activeColor: GamePalette.goldBright,
             customIcon: _LeaderboardNavIcon(),
-            activeColor: AppColors.gold,
           ),
           PlayfulNavItem(
             icon: Icons.person_outline_rounded,
