@@ -1,0 +1,883 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+/// Shared palette inspired directly by the glossy, cute, chunky mobile-game
+/// aesthetic (BT21 Pop Star vibe) adapted for Questify's Adventure theme.
+class GamePalette {
+  static const Color navyDeep = Color(0xFF0A1426);
+  static const Color navyPill = Color(0xFF152542);
+  static const Color navyRim = Color(0xFF5EB8FF);
+  static const Color navyOutline = Color(0xFF081020);
+
+  static const Color tealTop = Color(0xFF42E6DF);
+  static const Color tealFace = Color(0xFF0CA8AD);
+  static const Color tealLip = Color(0xFF065E68);
+
+  static const Color goldBright = Color(0xFFFFEE58);
+  static const Color goldFace = Color(0xFFFFBE1A);
+  static const Color goldLip = Color(0xFFB56A00);
+
+  static const Color skyPlusTop = Color(0xFF8CD5FF);
+  static const Color skyPlusFace = Color(0xFF3EA0FF);
+  static const Color skyPlusLip = Color(0xFF175BA6);
+
+  static const Color eventPurpleTop = Color(0xFFA28CFF);
+  static const Color eventPurpleBot = Color(0xFF5E3CE8);
+
+  static const Color newOrangeTop = Color(0xFFFFC14D);
+  static const Color newOrangeBot = Color(0xFFF26D16);
+
+  static const Color coralTop = Color(0xFFFF7A9A);
+  static const Color coralFace = Color(0xFFF43F68);
+  static const Color coralLip = Color(0xFF9F1239);
+
+  static const Color greenTop = Color(0xFF6EF28E);
+  static const Color greenFace = Color(0xFF22C55E);
+  static const Color greenLip = Color(0xFF15803D);
+
+  static const Color starGold = Color(0xFFFFD629);
+  static const Color starGoldDark = Color(0xFFD97706);
+  static const Color starEmpty = Color(0xFF334155);
+}
+
+/// Outlined chunky white game text with crisp dark drop stroke.
+class GameStrokeText extends StatelessWidget {
+  final String text;
+  final double fontSize;
+  final Color fillColor;
+  final Color strokeColor;
+  final double strokeWidth;
+  final FontWeight fontWeight;
+  final TextAlign textAlign;
+  final double letterSpacing;
+  final int? maxLines;
+
+  const GameStrokeText(
+    this.text, {
+    super.key,
+    this.fontSize = 14,
+    this.fillColor = Colors.white,
+    this.strokeColor = GamePalette.navyDeep,
+    this.strokeWidth = 3.0,
+    this.fontWeight = FontWeight.w700,
+    this.textAlign = TextAlign.center,
+    this.letterSpacing = 0.2,
+    this.maxLines,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final baseStyle = GoogleFonts.fredoka(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      height: 1.08,
+    );
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Text(
+          text,
+          textAlign: textAlign,
+          maxLines: maxLines,
+          overflow: maxLines != null ? TextOverflow.ellipsis : null,
+          style: baseStyle.copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = strokeWidth
+              ..strokeJoin = StrokeJoin.round
+              ..color = strokeColor,
+          ),
+        ),
+        Text(
+          text,
+          textAlign: textAlign,
+          maxLines: maxLines,
+          overflow: maxLines != null ? TextOverflow.ellipsis : null,
+          style: baseStyle.copyWith(color: fillColor),
+        ),
+      ],
+    );
+  }
+}
+
+/// Glossy top HUD bar matching the reference image:
+/// Heart/Energy (+), Gem (+), Coin (+).
+class GameTopHudBar extends StatelessWidget {
+  final int energy;
+  final int maxEnergy;
+  final int gems;
+  final int coins;
+  final VoidCallback? onTapEnergy;
+  final VoidCallback? onTapGems;
+  final VoidCallback? onTapCoins;
+
+  const GameTopHudBar({
+    super.key,
+    required this.energy,
+    this.maxEnergy = 5,
+    required this.gems,
+    required this.coins,
+    this.onTapEnergy,
+    this.onTapGems,
+    this.onTapCoins,
+  });
+
+  String _formatNumber(int n) {
+    final s = n.toString();
+    if (s.length <= 3) return s;
+    final buf = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
+      buf.write(s[i]);
+    }
+    return buf.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.black.withValues(alpha: 0.42),
+            Colors.black.withValues(alpha: 0.0),
+          ],
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _HudResourcePill(
+              iconWidget: const _GlossyHeartBadge(),
+              value: '$energy/$maxEnergy',
+              onPlusTap: onTapEnergy,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _HudResourcePill(
+              iconWidget: const _GlossyCoinBadge(),
+              value: _formatNumber(coins),
+              onPlusTap: onTapCoins,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HudResourcePill extends StatelessWidget {
+  final Widget iconWidget;
+  final String value;
+  final VoidCallback? onPlusTap;
+
+  const _HudResourcePill({
+    required this.iconWidget,
+    required this.value,
+    this.onPlusTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onPlusTap,
+      child: SizedBox(
+        height: 36,
+        child: Stack(
+          alignment: Alignment.centerLeft,
+          clipBehavior: Clip.none,
+          children: [
+            // Dark glossy rounded bar behind icon
+            Positioned.fill(
+              left: 12,
+              top: 3,
+              bottom: 3,
+              child: Container(
+                padding: const EdgeInsets.only(left: 18, right: 3),
+                decoration: BoxDecoration(
+                  color: GamePalette.navyDeep.withValues(alpha: 0.86),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.45),
+                    width: 1.4,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      offset: const Offset(0, 2),
+                      blurRadius: 4,
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          value,
+                          style: GoogleFonts.fredoka(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            shadows: const [
+                              Shadow(
+                                color: Colors.black,
+                                offset: Offset(0, 1.2),
+                                blurRadius: 1,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    const _SkyPlusButton(),
+                  ],
+                ),
+              ),
+            ),
+            // Protruding cute resource emblem on the left
+            SizedBox(width: 32, height: 32, child: iconWidget),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SkyPlusButton extends StatelessWidget {
+  const _SkyPlusButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [GamePalette.skyPlusTop, GamePalette.skyPlusFace],
+        ),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: Colors.white, width: 1.4),
+        boxShadow: const [
+          BoxShadow(
+            color: GamePalette.skyPlusLip,
+            offset: Offset(0, 2),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: const Icon(Icons.add_rounded, size: 15, color: Colors.white),
+    );
+  }
+}
+
+class _GlossyHeartBadge extends StatelessWidget {
+  const _GlossyHeartBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const RadialGradient(
+          center: Alignment(-0.3, -0.3),
+          colors: [Color(0xFF9DFBFF), Color(0xFF00B8E6), Color(0xFF025A8C)],
+        ),
+        border: Border.all(color: Colors.white, width: 1.8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            offset: const Offset(0, 2),
+            blurRadius: 3,
+          ),
+        ],
+      ),
+      child: const Center(
+        child: Icon(Icons.favorite_rounded, size: 17, color: Color(0xFFFFEE58)),
+      ),
+    );
+  }
+}
+
+class _GlossyGemBadge extends StatelessWidget {
+  const _GlossyGemBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: math.pi / 4,
+      child: Container(
+        margin: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFB27A), Color(0xFFFF4D2D), Color(0xFFB31919)],
+          ),
+          border: Border.all(color: Colors.white, width: 1.6),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              offset: const Offset(1, 2),
+              blurRadius: 3,
+            ),
+          ],
+        ),
+        child: Center(
+          child: Transform.rotate(
+            angle: -math.pi / 4,
+            child: const Icon(
+              Icons.diamond_rounded,
+              size: 13,
+              color: Color(0xFFFFF59D),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlossyCoinBadge extends StatelessWidget {
+  const _GlossyCoinBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const RadialGradient(
+          center: Alignment(-0.3, -0.35),
+          colors: [Color(0xFFFFF59D), Color(0xFFFFC107), Color(0xFFD97706)],
+        ),
+        border: Border.all(color: Colors.white, width: 1.8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            offset: const Offset(0, 2),
+            blurRadius: 3,
+          ),
+        ],
+      ),
+      child: Center(
+        child: Text(
+          'C',
+          style: GoogleFonts.fredoka(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: const Color(0xFF92400E),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum GameSideButtonShape { circle, roundedSquare }
+
+/// Floating mission-map action with a raised game-style face and label.
+class GameSideButton extends StatefulWidget {
+  final Widget icon;
+  final String label;
+  final String semanticLabel;
+  final VoidCallback onTap;
+  final Color ringColor;
+  final List<Color> bgColors;
+  final double size;
+  final String? badgeText;
+  final Color badgeColor;
+  final GameSideButtonShape shape;
+
+  const GameSideButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.semanticLabel,
+    required this.onTap,
+    this.ringColor = const Color(0xFFE0F2FE),
+    this.bgColors = const [Color(0xFF283E6B), Color(0xFF101C36)],
+    this.size = 50,
+    this.badgeText,
+    this.badgeColor = const Color(0xFFF43F5E),
+    this.shape = GameSideButtonShape.circle,
+  });
+
+  @override
+  State<GameSideButton> createState() => _GameSideButtonState();
+}
+
+class _GameSideButtonState extends State<GameSideButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.semanticLabel,
+      onTap: widget.onTap,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapUp: (_) {
+            setState(() => _pressed = false);
+            widget.onTap();
+          },
+          onTapCancel: () => setState(() => _pressed = false),
+          child: AnimatedScale(
+            scale: _pressed ? 0.90 : 1.0,
+            duration: const Duration(milliseconds: 110),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: widget.size,
+                      height: widget.size,
+                      decoration: BoxDecoration(
+                        shape: widget.shape == GameSideButtonShape.circle
+                            ? BoxShape.circle
+                            : BoxShape.rectangle,
+                        borderRadius:
+                            widget.shape == GameSideButtonShape.roundedSquare
+                            ? BorderRadius.circular(15)
+                            : null,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: widget.bgColors,
+                        ),
+                        border: Border.all(color: widget.ringColor, width: 2.8),
+                        boxShadow: [
+                          BoxShadow(
+                            color: GamePalette.navyOutline.withValues(
+                              alpha: 0.72,
+                            ),
+                            offset: const Offset(0, 4),
+                            blurRadius: 0,
+                          ),
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.28),
+                            offset: const Offset(0, 6),
+                            blurRadius: 8,
+                          ),
+                        ],
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned(
+                            top: 3,
+                            child: Container(
+                              width: widget.size * 0.62,
+                              height: widget.size * 0.26,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(999),
+                                color: Colors.white.withValues(alpha: 0.24),
+                              ),
+                            ),
+                          ),
+                          ExcludeSemantics(child: widget.icon),
+                        ],
+                      ),
+                    ),
+                    if (widget.badgeText != null)
+                      Positioned(
+                        right: -4,
+                        top: -4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5.5,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: widget.badgeColor,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: Colors.white, width: 1.6),
+                          ),
+                          child: Text(
+                            widget.badgeText!,
+                            style: GoogleFonts.fredoka(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              height: 1.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                Transform.translate(
+                  offset: const Offset(0, -6),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: GamePalette.navyPill,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: GamePalette.navyRim,
+                        width: 1.5,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: GamePalette.navyOutline,
+                          offset: Offset(0, 2),
+                          blurRadius: 0,
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      style: GoogleFonts.fredoka(
+                        fontSize: 9.2,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                        color: Colors.white,
+                        height: 1.0,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 3 glossy stars tucked underneath circular mission nodes (like the reference!).
+class GameNodeStars extends StatelessWidget {
+  final int stars; // 0..3
+  final double starSize;
+
+  const GameNodeStars({super.key, required this.stars, this.starSize = 16});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(3, (i) {
+        final filled = i < stars;
+        final isCenter = i == 1;
+        return Transform.translate(
+          offset: Offset(0, isCenter ? 3.5 : 0),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Dark thick outline star
+              Icon(
+                Icons.star_rounded,
+                size: (isCenter ? starSize + 2 : starSize) + 4,
+                color: GamePalette.navyOutline,
+              ),
+              Icon(
+                Icons.star_rounded,
+                size: isCenter ? starSize + 2 : starSize,
+                color: filled ? GamePalette.starGold : GamePalette.starEmpty,
+              ),
+            ],
+          ),
+        );
+      }),
+    );
+  }
+}
+
+/// Bouncy chunky 3D glossy game button with solid bottom lip & top highlight.
+class GameGlossyButton extends StatefulWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final List<Color> gradientColors;
+  final Color lipColor;
+  final Color borderColor;
+  final Color textColor;
+  final double fontSize;
+  final EdgeInsetsGeometry padding;
+  final double borderRadius;
+  final bool expand;
+
+  const GameGlossyButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.gradientColors = const [GamePalette.greenTop, GamePalette.greenFace],
+    this.lipColor = GamePalette.greenLip,
+    this.borderColor = Colors.white,
+    this.textColor = Colors.white,
+    this.fontSize = 15,
+    this.padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+    this.borderRadius = 18,
+    this.expand = true,
+  });
+
+  const GameGlossyButton.gold({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.fontSize = 14.5,
+    this.padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+    this.borderRadius = 18,
+    this.expand = true,
+  }) : gradientColors = const [GamePalette.goldBright, GamePalette.goldFace],
+       lipColor = GamePalette.goldLip,
+       borderColor = Colors.white,
+       textColor = const Color(0xFF6B3100);
+
+  const GameGlossyButton.blue({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.fontSize = 14.5,
+    this.padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+    this.borderRadius = 18,
+    this.expand = true,
+  }) : gradientColors = const [GamePalette.skyPlusTop, GamePalette.skyPlusFace],
+       lipColor = GamePalette.skyPlusLip,
+       borderColor = Colors.white,
+       textColor = Colors.white;
+
+  const GameGlossyButton.purple({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.fontSize = 14.5,
+    this.padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+    this.borderRadius = 18,
+    this.expand = true,
+  }) : gradientColors = const [
+         GamePalette.eventPurpleTop,
+         GamePalette.eventPurpleBot,
+       ],
+       lipColor = const Color(0xFF391DA3),
+       borderColor = Colors.white,
+       textColor = Colors.white;
+
+  const GameGlossyButton.coral({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.fontSize = 14.5,
+    this.padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+    this.borderRadius = 18,
+    this.expand = true,
+  }) : gradientColors = const [GamePalette.coralTop, GamePalette.coralFace],
+       lipColor = GamePalette.coralLip,
+       borderColor = Colors.white,
+       textColor = Colors.white;
+
+  @override
+  State<GameGlossyButton> createState() => _GameGlossyButtonState();
+}
+
+class _GameGlossyButtonState extends State<GameGlossyButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null;
+    final lipY = (_pressed && enabled) ? 1.5 : 4.5;
+
+    final body = GestureDetector(
+      onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+      onTapUp: enabled
+          ? (_) {
+              setState(() => _pressed = false);
+              widget.onPressed?.call();
+            }
+          : null,
+      onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 85),
+        margin: const EdgeInsets.only(bottom: 5),
+        transform: Matrix4.translationValues(
+          0,
+          (_pressed && enabled) ? 3 : 0,
+          0,
+        ),
+        padding: widget.padding,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.borderRadius),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: enabled
+                ? widget.gradientColors
+                : const [Color(0xFFCBD5E1), Color(0xFF94A3B8)],
+          ),
+          border: Border.all(
+            color: enabled ? widget.borderColor : Colors.white70,
+            width: 2.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: enabled ? widget.lipColor : const Color(0xFF64748B),
+              offset: Offset(0, lipY),
+              blurRadius: 0,
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.16),
+              offset: const Offset(0, 6),
+              blurRadius: 10,
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (widget.icon != null) ...[
+              Icon(
+                widget.icon,
+                size: widget.fontSize + 4,
+                color: widget.textColor,
+              ),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.fredoka(
+                  fontSize: widget.fontSize,
+                  fontWeight: FontWeight.w700,
+                  color: enabled ? widget.textColor : const Color(0xFF475569),
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return widget.expand ? SizedBox(width: double.infinity, child: body) : body;
+  }
+}
+
+/// Chunky cute game card with bright rounded corners, playful outline, and solid 3D lip.
+class GameChunkyCard extends StatelessWidget {
+  final Widget child;
+  final Color color;
+  final Color borderColor;
+  final Color lipColor;
+  final double radius;
+  final double borderWidth;
+  final EdgeInsetsGeometry padding;
+
+  const GameChunkyCard({
+    super.key,
+    required this.child,
+    this.color = Colors.white,
+    this.borderColor = const Color(0xFF8CC8FF),
+    this.lipColor = const Color(0xFF4E95DC),
+    this.radius = 22,
+    this.borderWidth = 2.4,
+    this.padding = const EdgeInsets.all(14),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: borderColor, width: borderWidth),
+        boxShadow: [
+          BoxShadow(color: lipColor, offset: const Offset(0, 4), blurRadius: 0),
+          BoxShadow(
+            color: const Color(0xFF0A1E46).withValues(alpha: 0.10),
+            offset: const Offset(0, 8),
+            blurRadius: 16,
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Floating tilted promo tag matching `EVENT` (purple) and `NEW` (orange)
+/// hovering right above the bottom navigation icons in the reference image.
+class GameFloatingTag extends StatelessWidget {
+  final String text;
+  final List<Color> gradientColors;
+
+  const GameFloatingTag({
+    super.key,
+    required this.text,
+    this.gradientColors = const [
+      GamePalette.eventPurpleTop,
+      GamePalette.eventPurpleBot,
+    ],
+  });
+
+  const GameFloatingTag.orange({super.key, required this.text})
+    : gradientColors = const [
+        GamePalette.newOrangeTop,
+        GamePalette.newOrangeBot,
+      ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: gradientColors,
+        ),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.32),
+            offset: const Offset(0, 2),
+            blurRadius: 3,
+          ),
+        ],
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        style: GoogleFonts.fredoka(
+          fontSize: 8.5,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+          letterSpacing: 0.4,
+          height: 1.0,
+        ),
+      ),
+    );
+  }
+}

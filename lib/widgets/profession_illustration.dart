@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../models/user_profile.dart';
-import '../theme/app_colors.dart';
 
 class ProfessionIllustration extends StatelessWidget {
   final CareerProfession profession;
@@ -16,30 +15,30 @@ class ProfessionIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bgColor, iconColor, icon) = switch (profession) {
-      CareerProfession.uiux => (
-        const Color(0xFFEEF2FF),
-        AppColors.indigo,
-        Icons.design_services_rounded,
+      CareerProfession.webDev => (
+        const Color(0xFFE0F2FE),
+        const Color(0xFF0284C7),
+        Icons.language_rounded,
       ),
-      CareerProfession.programmer => (
-        const Color(0xFFECFDF5),
+      CareerProfession.mobileDev => (
+        const Color(0xFFDCFCE7),
         const Color(0xFF059669),
-        Icons.terminal_rounded,
+        Icons.phone_iphone_rounded,
+      ),
+      CareerProfession.gameDev => (
+        const Color(0xFFEDE9FE),
+        const Color(0xFF7C3AED),
+        Icons.sports_esports_rounded,
       ),
       CareerProfession.dataAnalyst => (
         const Color(0xFFFEF3C7),
         const Color(0xFFD97706),
         Icons.insights_rounded,
       ),
-      CareerProfession.cybersecurity => (
-        AppColors.redSoft,
-        AppColors.redText,
-        Icons.security_rounded,
-      ),
-      CareerProfession.qaEngineer => (
-        AppColors.aquaSoft,
-        const Color(0xFF0E7490),
-        Icons.bug_report_rounded,
+      CareerProfession.uiux => (
+        const Color(0xFFFCE7F3),
+        const Color(0xFFDB2777),
+        Icons.design_services_rounded,
       ),
     };
 

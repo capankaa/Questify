@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
+import '../models/user_profile.dart';
 import '../services/storage_service.dart';
-import '../theme/app_colors.dart';
-import 'home_screen.dart';
+import '../widgets/game_ui.dart';
+import '../widgets/illustrated_character.dart';
+import 'career_select_screen.dart';
 import 'onboarding_screen.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  final UserProfile? lastProfile;
+
+  const AuthScreen({super.key, this.lastProfile});
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -17,10 +22,18 @@ class _AuthScreenState extends State<AuthScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  bool _isLoginMode = false; // Default to Daftar Akun for first-time users
+  bool _isLoginMode = true;
   bool _obscurePassword = true;
   bool _isLoading = false;
   String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.lastProfile != null && widget.lastProfile!.email.isNotEmpty) {
+      _emailController.text = widget.lastProfile!.email;
+    }
+  }
 
   @override
   void dispose() {
@@ -34,11 +47,11 @@ class _AuthScreenState extends State<AuthScreen> {
     final password = _passwordController.text;
 
     if (email.isEmpty || !email.contains('@')) {
-      setState(() => _errorMessage = 'Masukkan alamat email yang valid.');
+      setState(() => _errorMessage = 'Masukkan alamat email yang valid ya!');
       return;
     }
     if (password.length < 4) {
-      setState(() => _errorMessage = 'Password minimal 4 karakter.');
+      setState(() => _errorMessage = 'Password minimal 4 karakter ya!');
       return;
     }
 
@@ -55,13 +68,15 @@ class _AuthScreenState extends State<AuthScreen> {
       if (profile == null) {
         setState(
           () => _errorMessage =
-              'Email atau password salah. Pastikan kamu sudah mendaftar.',
+              'Akun belum cocok. Coba Daftar dulu atau tekan Main Demo!',
         );
         return;
       }
 
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => HomeScreen(initialProfile: profile)),
+        MaterialPageRoute(
+          builder: (_) => CareerSelectScreen(profile: profile),
+        ),
       );
     } else {
       final exists = await _storage.emailExists(email);
@@ -71,7 +86,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (exists) {
         setState(
           () => _errorMessage =
-              'Email ini sudah terdaftar. Silakan pindah ke tab Masuk.',
+              'Email ini sudah terdaftar. Pindah ke tab Masuk ya!',
         );
         return;
       }
@@ -84,242 +99,318 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _loginDemo() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    const demoEmail = 'demo@questify.app';
+    final existing = await _storage.loginAccount(demoEmail, '123456');
+    UserProfile profile;
+    if (existing != null) {
+      profile = existing;
+    } else {
+      profile = const UserProfile(
+        email: demoEmail,
+        password: '123456',
+        name: 'Petualang Cilik',
+        profession: CareerProfession.webDev,
+        characterId: 0,
+        coins: 220,
+        gems: 30,
+        energy: 5,
+        unlockedCharacterIds: [3, 0],
+      );
+      await _storage.saveProfile(profile);
+    }
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => CareerSelectScreen(profile: profile),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Hero(
-                  tag: 'mascot_hero',
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.gold, width: 3),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.indigo.withValues(alpha: 0.2),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: ClipOval(
-                    child: Image.asset(
-                      'assets/images/mascot_icon.png',
-                      width: 96,
-                      height: 96,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox(
-                        width: 96,
-                        height: 96,
-                        child: Icon(Icons.rocket_launch_rounded, size: 48),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Questify',
-                textAlign: TextAlign.center,
-                style: AppTheme.displayHeading(
-                  fontSize: 28,
-                  color: AppColors.indigoDark,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Simpan akunmu agar tidak perlu isi nama ulang setiap kali masuk.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 22),
-
-              // Mode Toggle
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () => setState(() {
-                          _isLoginMode = false;
-                          _errorMessage = null;
-                        }),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(
-                            color: !_isLoginMode
-                                ? Colors.white
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(11),
-                          ),
-                          child: Text(
-                            'Daftar Akun',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: !_isLoginMode
-                                  ? AppColors.indigo
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () => setState(() {
-                          _isLoginMode = true;
-                          _errorMessage = null;
-                        }),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(
-                            color: _isLoginMode
-                                ? Colors.white
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(11),
-                          ),
-                          child: Text(
-                            'Masuk',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: _isLoginMode
-                                  ? AppColors.indigo
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+      body: Stack(
+        children: [
+          // Soft playful Adventure Map blurred background
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/arena_1.jpg',
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) =>
+                  Container(color: const Color(0xFF4F46E5)),
+            ),
+          ),
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFF3B82F6).withValues(alpha: 0.72),
+                    const Color(0xFF1E1B4B).withValues(alpha: 0.78),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+            ),
+          ),
 
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: AppTheme.clayCard(),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: InputDecoration(
-                        labelText: 'Email',
-                        hintText: 'contoh@email.com',
-                        prefixIcon: const Icon(Icons.email_outlined),
-                        filled: true,
-                        fillColor: AppColors.background,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
+                    // Cute Peeking Chibi Mascot + Game Title
+                    Image.asset(
+                      'assets/images/splash/logo_hd.png',
+                      width: 240,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const GameStrokeText(
+                        'QUESTIFY',
+                        fontSize: 36,
+                        fillColor: GamePalette.goldBright,
+                        strokeColor: GamePalette.navyDeep,
+                        strokeWidth: 6,
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        hintText: 'Minimal 4 karakter',
-                        prefixIcon: const Icon(Icons.lock_outline_rounded),
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword,
-                          ),
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                        ),
-                        filled: true,
-                        fillColor: AppColors.background,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
-                      ),
-                    ),
-                    if (_errorMessage != null) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppColors.redSoft,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _errorMessage!,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.redText,
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 18),
-                    FilledButton(
-                      onPressed: _isLoading ? null : _submit,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.indigo,
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(
-                              _isLoginMode ? 'Masuk ke Akun' : 'Lanjut Pilih Profesi',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15,
-                              ),
+                    const SizedBox(height: 6),
+                    Stack(
+                      alignment: Alignment.bottomCenter,
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.only(top: 46),
+                          child: GameChunkyCard(
+                            color: const Color(0xFFFFFDF9),
+                            borderColor: GamePalette.goldBright,
+                            lipColor: GamePalette.goldLip,
+                            borderWidth: 3,
+                            radius: 28,
+                            padding: const EdgeInsets.fromLTRB(18, 42, 18, 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Playful Masuk / Daftar Toggle
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: GamePalette.navyDeep,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: GamePalette.navyRim,
+                                      width: 1.8,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      _AuthModePill(
+                                        label: 'Masuk',
+                                        active: _isLoginMode,
+                                        onTap: () => setState(() {
+                                          _isLoginMode = true;
+                                          _errorMessage = null;
+                                        }),
+                                      ),
+                                      _AuthModePill(
+                                        label: 'Daftar Baru',
+                                        active: !_isLoginMode,
+                                        onTap: () => setState(() {
+                                          _isLoginMode = false;
+                                          _errorMessage = null;
+                                        }),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+
+                                // Email input
+                                TextField(
+                                  controller: _emailController,
+                                  keyboardType: TextInputType.emailAddress,
+                                  decoration: InputDecoration(
+                                    hintText: 'Email Petualang',
+                                    prefixIcon: const Icon(
+                                      Icons.email_rounded,
+                                      color: GamePalette.skyPlusFace,
+                                    ),
+                                    filled: true,
+                                    fillColor: const Color(0xFFF0F9FF),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                      borderSide: const BorderSide(
+                                        color: GamePalette.skyPlusFace,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFF93C5FD),
+                                        width: 2,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+
+                                // Password input
+                                TextField(
+                                  controller: _passwordController,
+                                  obscureText: _obscurePassword,
+                                  decoration: InputDecoration(
+                                    hintText: 'Kata Sandi',
+                                    prefixIcon: const Icon(
+                                      Icons.lock_rounded,
+                                      color: GamePalette.eventPurpleBot,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      onPressed: () => setState(
+                                        () => _obscurePassword =
+                                            !_obscurePassword,
+                                      ),
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_rounded
+                                            : Icons.visibility_off_rounded,
+                                        color: const Color(0xFF64748B),
+                                      ),
+                                    ),
+                                    filled: true,
+                                    fillColor: const Color(0xFFF5F3FF),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                      borderSide: const BorderSide(
+                                        color: GamePalette.eventPurpleTop,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFFC4B5FD),
+                                        width: 2,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+
+                                if (_errorMessage != null) ...[
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFE4E6),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: GamePalette.coralFace,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _errorMessage!,
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.nunito(
+                                        fontSize: 12.2,
+                                        fontWeight: FontWeight.w800,
+                                        color: const Color(0xFF9F1239),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+
+                                const SizedBox(height: 16),
+                                GameGlossyButton(
+                                  label: _isLoading
+                                      ? 'TUNGGU SEBENTAR...'
+                                      : _isLoginMode
+                                      ? 'MASUK & MAIN!'
+                                      : 'LANJUT PILIH HERO!',
+                                  icon: _isLoginMode
+                                      ? Icons.play_arrow_rounded
+                                      : Icons.arrow_forward_rounded,
+                                  fontSize: 16,
+                                  onPressed: _isLoading ? null : _submit,
+                                ),
+                                const SizedBox(height: 8),
+                                GameGlossyButton.gold(
+                                  label: 'MAIN CEPAT (AKUN DEMO)',
+                                  icon: Icons.bolt_rounded,
+                                  fontSize: 13.5,
+                                  onPressed: _isLoading ? null : _loginDemo,
+                                ),
+                              ],
                             ),
+                          ),
+                        ),
+                        // Peeking Hero Character sitting right on top of the login card!
+                        const Positioned(
+                          top: 0,
+                          child: IllustratedCharacter(
+                            characterId: 0,
+                            size: 86,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AuthModePill extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _AuthModePill({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            gradient: active
+                ? const LinearGradient(
+                    colors: [GamePalette.skyPlusTop, GamePalette.skyPlusFace],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(12),
+            border: active
+                ? Border.all(color: Colors.white, width: 1.5)
+                : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.fredoka(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: active ? Colors.white : Colors.white60,
+            ),
           ),
         ),
       ),

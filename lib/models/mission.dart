@@ -45,11 +45,12 @@ class QuizQuestion {
 
 class Mission {
   final String id;
-  final int order; // 1..15 overall node order
-  final int groupOrder; // 1..5 chapter/case-study group
-  final int partOrder; // 1..3 sub-mission part
-  final int arenaIndex; // 0..4 battle arena biome
+  final int order; // 1..45 overall node order
+  final int groupOrder; // 1..5 level/chapter group
+  final int partOrder; // 1..13 sub-mission within level
+  final int arenaIndex; // 0..4 adventure theme biome
   final String arenaName;
+  final int stars; // 0..3 stars earned on this mission
   final String title;
   final String estimatedDuration;
   final int xpReward;
@@ -70,6 +71,7 @@ class Mission {
     this.partOrder = 1,
     this.arenaIndex = 0,
     this.arenaName = 'Lembah Pemula',
+    this.stars = 0,
     required this.title,
     required this.estimatedDuration,
     required this.xpReward,
@@ -84,6 +86,9 @@ class Mission {
     this.completedAt,
   });
 
+  int get level => arenaIndex + 1;
+  int get missionNumber => order;
+
   bool get isCaseStudySubmitted =>
       submissionUrl != null && submissionUrl!.trim().isNotEmpty;
 
@@ -94,6 +99,7 @@ class Mission {
     int? partOrder,
     int? arenaIndex,
     String? arenaName,
+    int? stars,
     String? title,
     String? estimatedDuration,
     int? xpReward,
@@ -115,6 +121,7 @@ class Mission {
       partOrder: partOrder ?? this.partOrder,
       arenaIndex: arenaIndex ?? this.arenaIndex,
       arenaName: arenaName ?? this.arenaName,
+      stars: stars ?? this.stars,
       title: title ?? this.title,
       estimatedDuration: estimatedDuration ?? this.estimatedDuration,
       xpReward: xpReward ?? this.xpReward,
@@ -142,6 +149,7 @@ class Mission {
       'partOrder': partOrder,
       'arenaIndex': arenaIndex,
       'arenaName': arenaName,
+      'stars': stars,
       'title': title,
       'estimatedDuration': estimatedDuration,
       'xpReward': xpReward,
@@ -165,6 +173,8 @@ class Mission {
         : List<bool>.filled(reqs.length, false);
     final matRaw = json['learningMaterial'] as List?;
     final quizRaw = json['quizQuestions'] as List?;
+    final status = MissionStatus.fromJson(json['status'] as String);
+    final parsedStars = json['stars'] as int?;
 
     return Mission(
       id: json['id'] as String,
@@ -173,6 +183,7 @@ class Mission {
       partOrder: json['partOrder'] as int? ?? 1,
       arenaIndex: json['arenaIndex'] as int? ?? 0,
       arenaName: json['arenaName'] as String? ?? 'Lembah Pemula',
+      stars: parsedStars ?? (status == MissionStatus.completed ? 3 : 0),
       title: json['title'] as String,
       estimatedDuration: json['estimatedDuration'] as String,
       xpReward: json['xpReward'] as int? ?? 100,
@@ -185,7 +196,7 @@ class Mission {
           : const [],
       requirements: reqs,
       checkedRequirements: checked,
-      status: MissionStatus.fromJson(json['status'] as String),
+      status: status,
       submissionUrl: json['submissionUrl'] as String?,
       processNotes: json['processNotes'] as String?,
       completedAt: json['completedAt'] != null

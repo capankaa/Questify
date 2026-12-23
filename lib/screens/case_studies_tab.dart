@@ -1,494 +1,974 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-import '../data/arena_themes.dart';
+import '../data/challenge_data.dart';
+import '../models/challenge_item.dart';
 import '../models/mission.dart';
 import '../models/user_profile.dart';
-import '../theme/app_colors.dart';
-import '../widgets/profession_illustration.dart';
-import '../widgets/tactile_card.dart';
-import 'mission_detail_sheet.dart';
+import '../widgets/game_ui.dart';
+import '../widgets/illustrated_character.dart';
 
-class CaseStudiesTab extends StatelessWidget {
+/// Playful Challenge Hub offering 2 modes requested by user:
+/// 1. Skenario (Essay / scenario-based question)
+/// 2. Temukan Kesalahan (Find the mistake)
+/// Questions are unlocked & linked directly to learned mission materials.
+class CaseStudiesTab extends StatefulWidget {
   final UserProfile profile;
   final List<Mission> missions;
-  final Future<void> Function(Mission mission, MissionSubmissionResult result)
-  onCompleteMission;
+  final Future<void> Function(String challengeId, int coins, int gems)
+  onCompleteChallenge;
 
   const CaseStudiesTab({
     super.key,
     required this.profile,
     required this.missions,
-    required this.onCompleteMission,
+    required this.onCompleteChallenge,
   });
 
-  Future<void> _openSubmissionSheet(
-    BuildContext context,
-    Mission mission,
-  ) async {
-    final result = await showModalBottomSheet<MissionSubmissionResult>(
+  @override
+  State<CaseStudiesTab> createState() => _CaseStudiesTabState();
+}
+
+class _CaseStudiesTabState extends State<CaseStudiesTab> {
+  ChallengeType _mode = ChallengeType.scenario;
+
+  int get _completedMissionsCount =>
+      widget.missions.where((m) => m.status == MissionStatus.completed).length;
+
+  void _openScenarioModal(ScenarioChallenge item) {
+    final alreadyDone = widget.profile.isChallengeCompleted(item.id);
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => MissionDetailSheet(mission: mission),
+      builder: (_) => _ScenarioPlaySheet(
+        item: item,
+        characterId: widget.profile.characterId,
+        alreadyDone: alreadyDone,
+        onPassed: () async {
+          if (!alreadyDone) {
+            await widget.onCompleteChallenge(
+              item.id,
+              item.rewardCoins,
+              item.rewardGems,
+            );
+          }
+        },
+      ),
     );
-
-    if (result != null && !mission.isCaseStudySubmitted) {
-      await onCompleteMission(mission, result);
-    }
   }
 
-  Future<void> _copyLink(BuildContext context, String url) async {
-    await Clipboard.setData(ClipboardData(text: url));
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Link pengumpulan disalin ke clipboard!'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
+  void _openFindMistakeModal(FindMistakeChallenge item) {
+    final alreadyDone = widget.profile.isChallengeCompleted(item.id);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _FindMistakePlaySheet(
+        item: item,
+        characterId: widget.profile.characterId,
+        alreadyDone: alreadyDone,
+        onPassed: () async {
+          if (!alreadyDone) {
+            await widget.onCompleteChallenge(
+              item.id,
+              item.rewardCoins,
+              item.rewardGems,
+            );
+          }
+        },
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final caseStudies = missions.where((m) => m.partOrder == 1).toList();
-    final submittedCount = caseStudies
-        .where((m) => m.isCaseStudySubmitted)
-        .length;
-    final progress = caseStudies.isEmpty
-        ? 0.0
-        : submittedCount / caseStudies.length;
+    final scenarios = ChallengeData.scenariosFor(widget.profile.profession);
+    final mistakes = ChallengeData.findMistakesFor(widget.profile.profession);
+    final completedCount = widget.profile.completedChallengeIds.length;
+    final totalCount = scenarios.length + mistakes.length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Studi Kasus & Pengumpulan')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 104),
-        children: [
-          // Claymorphic Hero Progress Banner
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: AppTheme.clayCard(
-              color: AppColors.indigo,
-              borderColor: const Color(0xFF4338CA),
-              lipColor: const Color(0xFF312E81),
-            ),
-            child: Column(
-              children: [
-                Row(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF4F46E5),
+              Color(0xFF6366F1),
+              Color(0xFFE0F2FE),
+              Color(0xFFF0F9FF),
+            ],
+            stops: [0.0, 0.22, 0.45, 1.0],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              GameTopHudBar(
+                energy: widget.profile.energy,
+                maxEnergy: UserProfile.maxEnergy,
+                gems: widget.profile.gems,
+                coins: widget.profile.coins,
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 118),
                   children: [
-                    ProfessionIllustration(
-                      profession: profile.profession,
-                      size: 52,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    // Hero Banner
+                    GameChunkyCard(
+                      color: const Color(0xFF1E2B58),
+                      borderColor: GamePalette.goldBright,
+                      lipColor: GamePalette.navyOutline,
+                      borderWidth: 2.8,
+                      child: Row(
                         children: [
-                          Text(
-                            'PROYEK ${profile.profession.title.toUpperCase()}',
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.spaceGrotesk(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFFFEF08A),
-                            ),
+                          IllustratedCharacter(
+                            characterId: widget.profile.characterId,
+                            size: 62,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$submittedCount/${caseStudies.length} Karya Terkumpul',
-                            style: AppTheme.displayHeading(
-                              fontSize: 19,
-                              color: Colors.white,
-                            ),
-                          ),
-                          Text(
-                            'Kumpulkan link karyamu agar masuk ke Portofolio!',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white.withValues(alpha: 0.85),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const GameStrokeText(
+                                  'ARENA CHALLENGE!',
+                                  fontSize: 18,
+                                  fillColor: GamePalette.goldBright,
+                                  strokeColor: GamePalette.navyOutline,
+                                  textAlign: TextAlign.left,
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Uji materi yang sudah dipelajari! ($completedCount/$totalCount selesai)',
+                                  style: GoogleFonts.nunito(
+                                    fontSize: 12.2,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white.withValues(alpha: 0.9),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(height: 14),
+
+                    // Playful 2-Mode Switcher
+                    Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: GamePalette.navyDeep.withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: GamePalette.navyRim,
+                          width: 2,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _ModeTabButton(
+                              active: _mode == ChallengeType.scenario,
+                              label: 'Skenario (Essay)',
+                              icon: Icons.edit_note_rounded,
+                              activeColors: const [
+                                GamePalette.eventPurpleTop,
+                                GamePalette.eventPurpleBot,
+                              ],
+                              onTap: () => setState(
+                                () => _mode = ChallengeType.scenario,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _ModeTabButton(
+                              active: _mode == ChallengeType.findMistake,
+                              label: 'Temukan Salah',
+                              icon: Icons.search_rounded,
+                              activeColors: const [
+                                GamePalette.newOrangeTop,
+                                GamePalette.newOrangeBot,
+                              ],
+                              onTap: () => setState(
+                                () => _mode = ChallengeType.findMistake,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    if (_mode == ChallengeType.scenario)
+                      ...scenarios.map((sc) {
+                        final locked =
+                            _completedMissionsCount <
+                            sc.requiredCompletedMissions;
+                        final done = widget.profile.isChallengeCompleted(sc.id);
+                        return _ChallengeCard(
+                          badgeText: 'SKENARIO • LV.${sc.requiredLevel}',
+                          topicTag: sc.topicTag,
+                          title: sc.title,
+                          subtitle: sc.scenario,
+                          rewardCoins: sc.rewardCoins,
+                          rewardGems: sc.rewardGems,
+                          isLocked: locked,
+                          isDone: done,
+                          lockHint:
+                              'Selesaikan ${sc.requiredCompletedMissions} misi dulu',
+                          accentTop: GamePalette.eventPurpleTop,
+                          accentBot: GamePalette.eventPurpleBot,
+                          icon: Icons.psychology_rounded,
+                          onTap: locked ? null : () => _openScenarioModal(sc),
+                        );
+                      })
+                    else
+                      ...mistakes.map((fm) {
+                        final locked =
+                            _completedMissionsCount <
+                            fm.requiredCompletedMissions;
+                        final done = widget.profile.isChallengeCompleted(fm.id);
+                        return _ChallengeCard(
+                          badgeText: 'DETEKTIF • LV.${fm.requiredLevel}',
+                          topicTag: fm.topicTag,
+                          title: fm.title,
+                          subtitle: fm.contextHint,
+                          rewardCoins: fm.rewardCoins,
+                          rewardGems: fm.rewardGems,
+                          isLocked: locked,
+                          isDone: done,
+                          lockHint:
+                              'Selesaikan ${fm.requiredCompletedMissions} misi dulu',
+                          accentTop: GamePalette.newOrangeTop,
+                          accentBot: GamePalette.newOrangeBot,
+                          icon: Icons.bug_report_rounded,
+                          onTap: locked
+                              ? null
+                              : () => _openFindMistakeModal(fm),
+                        );
+                      }),
                   ],
                 ),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 8,
-                    backgroundColor: Colors.white.withValues(alpha: 0.25),
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      Color(0xFFFDE047),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ModeTabButton extends StatelessWidget {
+  final bool active;
+  final String label;
+  final IconData icon;
+  final List<Color> activeColors;
+  final VoidCallback onTap;
+
+  const _ModeTabButton({
+    required this.active,
+    required this.label,
+    required this.icon,
+    required this.activeColors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        decoration: BoxDecoration(
+          gradient: active ? LinearGradient(colors: activeColors) : null,
+          borderRadius: BorderRadius.circular(15),
+          border: active ? Border.all(color: Colors.white, width: 1.8) : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 18, color: active ? Colors.white : Colors.white60),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.fredoka(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: active ? Colors.white : Colors.white70,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChallengeCard extends StatelessWidget {
+  final String badgeText;
+  final String topicTag;
+  final String title;
+  final String subtitle;
+  final int rewardCoins;
+  final int rewardGems;
+  final bool isLocked;
+  final bool isDone;
+  final String lockHint;
+  final Color accentTop;
+  final Color accentBot;
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  const _ChallengeCard({
+    required this.badgeText,
+    required this.topicTag,
+    required this.title,
+    required this.subtitle,
+    required this.rewardCoins,
+    required this.rewardGems,
+    required this.isLocked,
+    required this.isDone,
+    required this.lockHint,
+    required this.accentTop,
+    required this.accentBot,
+    required this.icon,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: GameChunkyCard(
+        color: isLocked ? const Color(0xFFF1F5F9) : Colors.white,
+        borderColor: isDone
+            ? GamePalette.greenFace
+            : isLocked
+            ? const Color(0xFFCBD5E1)
+            : accentTop,
+        lipColor: isDone
+            ? GamePalette.greenLip
+            : isLocked
+            ? const Color(0xFF94A3B8)
+            : accentBot,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: isLocked
+                          ? const [Color(0xFF94A3B8), Color(0xFF64748B)]
+                          : [accentTop, accentBot],
+                    ),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isLocked ? Icons.lock_rounded : icon,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        badgeText,
+                        style: GoogleFonts.fredoka(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDone
+                        ? const Color(0xFFDCFCE7)
+                        : const Color(0xFFFFF8DC),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: isDone
+                          ? GamePalette.greenFace
+                          : GamePalette.goldFace,
+                    ),
+                  ),
+                  child: Text(
+                    isDone ? '✓ SELESAI' : '+$rewardCoins 🪙 +$rewardGems 💎',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: isDone
+                          ? GamePalette.greenLip
+                          : const Color(0xFF92400E),
                     ),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 18),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: GoogleFonts.fredoka(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: isLocked ? Colors.black45 : GamePalette.navyDeep,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.nunito(
+                fontSize: 12.8,
+                fontWeight: FontWeight.w700,
+                color: isLocked ? Colors.black38 : const Color(0xFF475569),
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (isLocked)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.lock_rounded,
+                      size: 16,
+                      color: Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      lockHint,
+                      style: GoogleFonts.fredoka(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF475569),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              GameGlossyButton(
+                label: isDone ? 'MAINKAN LAGI' : 'MULAI TANTANGAN!',
+                icon: isDone ? Icons.refresh_rounded : Icons.play_arrow_rounded,
+                gradientColors: isDone
+                    ? const [GamePalette.skyPlusTop, GamePalette.skyPlusFace]
+                    : [accentTop, accentBot],
+                lipColor: isDone ? GamePalette.skyPlusLip : accentBot,
+                onPressed: onTap,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-          // Visual Illustrated Case Study Cards
-          ...caseStudies.map((mission) {
-            final arena = ArenaThemes.forProfession(
-              profile.profession,
-              mission.arenaIndex,
-            );
-            final isLocked = mission.status == MissionStatus.locked;
-            final isSubmitted = mission.isCaseStudySubmitted;
-            final canSubmit = !isLocked && !isSubmitted;
+class _ScenarioPlaySheet extends StatefulWidget {
+  final ScenarioChallenge item;
+  final int characterId;
+  final bool alreadyDone;
+  final Future<void> Function() onPassed;
 
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: TactileCard(
-                padding: EdgeInsets.zero,
-                color: isLocked ? const Color(0xFFF8FAFC) : AppColors.card,
-                borderColor: canSubmit
-                    ? arena.accentColor
-                    : isSubmitted
-                    ? AppColors.gold
-                    : AppColors.borderSubtle,
-                lipColor: canSubmit
-                    ? arena.hillDarkColor
-                    : isSubmitted
-                    ? const Color(0xFFD97706)
-                    : const Color(0xFFCBD5E1),
-                onTap: canSubmit
-                    ? () => _openSubmissionSheet(context, mission)
-                    : null,
+  const _ScenarioPlaySheet({
+    required this.item,
+    required this.characterId,
+    required this.alreadyDone,
+    required this.onPassed,
+  });
+
+  @override
+  State<_ScenarioPlaySheet> createState() => _ScenarioPlaySheetState();
+}
+
+class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
+  final TextEditingController _controller = TextEditingController();
+  bool _evaluated = false;
+  int _matchedPoints = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitEssay() async {
+    final text = _controller.text.trim().toLowerCase();
+    if (text.length < 15) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tulis jawaban skenario minimal 15 karakter ya!'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    var hits = 0;
+    for (final kw in widget.item.expectedKeywords) {
+      if (text.contains(kw.toLowerCase())) hits++;
+    }
+
+    setState(() {
+      _evaluated = true;
+      _matchedPoints = hits;
+    });
+
+    if (hits >= 1 || text.split(' ').length >= 8) {
+      await widget.onPassed();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return Container(
+      padding: EdgeInsets.fromLTRB(18, 12, 18, 22 + bottomInset),
+      decoration: const BoxDecoration(
+        color: Color(0xFFF5F3FF),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(
+          top: BorderSide(color: GamePalette.eventPurpleTop, width: 3),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.black26,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  IllustratedCharacter(
+                    characterId: widget.characterId,
+                    size: 52,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.item.title,
+                      style: GoogleFonts.fredoka(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: GamePalette.navyDeep,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              GameChunkyCard(
+                color: Colors.white,
+                borderColor: GamePalette.eventPurpleTop,
+                lipColor: GamePalette.eventPurpleBot,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Illustrated Arena Header Strip
-                    ClipRRect(
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(18),
-                      ),
-                      child: SizedBox(
-                        height: 84,
-                        width: double.infinity,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            ColorFiltered(
-                              colorFilter: isLocked
-                                  ? const ColorFilter.mode(
-                                      Color(0xFF64748B),
-                                      BlendMode.saturation,
-                                    )
-                                  : const ColorFilter.mode(
-                                      Colors.transparent,
-                                      BlendMode.multiply,
-                                    ),
-                              child: Image.asset(
-                                arena.imageAsset,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) =>
-                                    Container(color: arena.groundColor),
-                              ),
-                            ),
-                            Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.black.withValues(alpha: 0.25),
-                                    Colors.black.withValues(alpha: 0.65),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 9,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isSubmitted
-                                              ? AppColors.gold
-                                              : canSubmit
-                                              ? arena.accentColor
-                                              : const Color(0xFF475569),
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.7,
-                                            ),
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              isSubmitted
-                                                  ? Icons.verified_rounded
-                                                  : canSubmit
-                                                  ? Icons.bolt_rounded
-                                                  : Icons.lock_rounded,
-                                              size: 12,
-                                              color: Colors.white,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              isSubmitted
-                                                  ? 'TERKUMPUL'
-                                                  : canSubmit
-                                                  ? 'SIAP DIKERJAKAN'
-                                                  : 'TERKUNCI',
-                                              style: AppTheme.spaceGrotesk(
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Flexible(
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 3,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.45,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            '${mission.estimatedDuration} • +${mission.xpReward} XP',
-                                            overflow: TextOverflow.ellipsis,
-                                            style: AppTheme.spaceGrotesk(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              color: const Color(0xFFFDE047),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        arena.icon,
-                                        size: 14,
-                                        color: const Color(0xFFFDE047),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Flexible(
-                                        child: Text(
-                                          '${arena.name} • Proyek #${mission.groupOrder}',
-                                          overflow: TextOverflow.ellipsis,
-                                          style: AppTheme.spaceGrotesk(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                    Text(
+                      'SKENARIO:',
+                      style: GoogleFonts.fredoka(
+                        fontSize: 11,
+                        color: GamePalette.eventPurpleBot,
                       ),
                     ),
-
-                    // Clean, Scannable Body (no text wall!)
-                    Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            mission.title,
-                            style: AppTheme.displayHeading(
-                              fontSize: 17,
-                              color: isLocked
-                                  ? AppColors.textMuted
-                                  : AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            mission.description,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              height: 1.4,
-                              color: isLocked
-                                  ? AppColors.textMuted
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // Visual Requirement Pill + Action
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.background,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: AppColors.borderSubtle,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.checklist_rounded,
-                                      size: 14,
-                                      color: isLocked
-                                          ? AppColors.textMuted
-                                          : arena.accentColor,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      '${mission.requirements.length} Syarat',
-                                      style: const TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              if (isLocked)
-                                Expanded(
-                                  child: Text(
-                                    'Buka Arena ${mission.groupOrder} di tab Misi',
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.end,
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textMuted,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          if (isSubmitted && mission.submissionUrl != null) ...[
-                            const SizedBox(height: 12),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.greenSoft,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AppColors.greenText.withValues(
-                                    alpha: 0.35,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.link_rounded,
-                                    size: 16,
-                                    color: AppColors.greenText,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      mission.submissionUrl!,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.greenText,
-                                      ),
-                                    ),
-                                  ),
-                                  IconButton(
-                                    onPressed: () => _copyLink(
-                                      context,
-                                      mission.submissionUrl!,
-                                    ),
-                                    icon: const Icon(
-                                      Icons.copy_rounded,
-                                      size: 16,
-                                      color: AppColors.greenText,
-                                    ),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ] else if (canSubmit) ...[
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FilledButton.icon(
-                                onPressed: () =>
-                                    _openSubmissionSheet(context, mission),
-                                icon: const Icon(
-                                  Icons.upload_file_rounded,
-                                  size: 18,
-                                ),
-                                label: const Text(
-                                  'Kerjakan & Kumpulkan Link',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: arena.accentColor,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.item.scenario,
+                      style: GoogleFonts.nunito(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF334155),
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      widget.item.question,
+                      style: GoogleFonts.fredoka(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: GamePalette.navyDeep,
                       ),
                     ),
                   ],
                 ),
               ),
-            );
-          }),
-        ],
+              const SizedBox(height: 12),
+              TextField(
+                controller: _controller,
+                maxLines: 4,
+                enabled: !_evaluated,
+                decoration: InputDecoration(
+                  hintText: 'Tulis analisis & solusimu di sini...',
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: const BorderSide(
+                      color: GamePalette.eventPurpleTop,
+                      width: 2,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: const BorderSide(
+                      color: GamePalette.eventPurpleTop,
+                      width: 2,
+                    ),
+                  ),
+                ),
+              ),
+              if (_evaluated) ...[
+                const SizedBox(height: 12),
+                GameChunkyCard(
+                  color: const Color(0xFFDCFCE7),
+                  borderColor: GamePalette.greenFace,
+                  lipColor: GamePalette.greenLip,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Mantap! ($_matchedPoints kata kunci relevan terdeteksi) 🎉',
+                        style: GoogleFonts.fredoka(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF14532D),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Contoh Jawaban Ideal:',
+                        style: GoogleFonts.fredoka(
+                          fontSize: 12,
+                          color: const Color(0xFF166534),
+                        ),
+                      ),
+                      Text(
+                        widget.item.sampleAnswer,
+                        style: GoogleFonts.nunito(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF14532D),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              if (!_evaluated)
+                GameGlossyButton.purple(
+                  label: 'KIRIM & DAPAT +${widget.item.rewardCoins} KOIN!',
+                  icon: Icons.send_rounded,
+                  onPressed: _submitEssay,
+                )
+              else
+                GameGlossyButton(
+                  label: 'TUTUP & LANJUT',
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FindMistakePlaySheet extends StatefulWidget {
+  final FindMistakeChallenge item;
+  final int characterId;
+  final bool alreadyDone;
+  final Future<void> Function() onPassed;
+
+  const _FindMistakePlaySheet({
+    required this.item,
+    required this.characterId,
+    required this.alreadyDone,
+    required this.onPassed,
+  });
+
+  @override
+  State<_FindMistakePlaySheet> createState() => _FindMistakePlaySheetState();
+}
+
+class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
+  int? _picked;
+  bool _checked = false;
+
+  Future<void> _check() async {
+    if (_picked == null) return;
+    final right = _picked == widget.item.mistakeIndex;
+    setState(() => _checked = true);
+    if (right) {
+      await widget.onPassed();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isCorrect = _checked && _picked == widget.item.mistakeIndex;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
+      decoration: const BoxDecoration(
+        color: Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(
+          top: BorderSide(color: GamePalette.newOrangeTop, width: 3),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.black26,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  IllustratedCharacter(
+                    characterId: widget.characterId,
+                    size: 52,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.item.title,
+                          style: GoogleFonts.fredoka(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: GamePalette.navyDeep,
+                          ),
+                        ),
+                        Text(
+                          widget.item.contextHint,
+                          style: GoogleFonts.nunito(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF92400E),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              ...List.generate(widget.item.lines.length, (i) {
+                final line = widget.item.lines[i];
+                final isPicked = _picked == i;
+                final isTarget = i == widget.item.mistakeIndex;
+
+                Color bg = Colors.white;
+                Color border = const Color(0xFFFCD34D);
+                Color lip = const Color(0xFFD97706);
+
+                if (_checked) {
+                  if (isTarget) {
+                    bg = const Color(0xFFDCFCE7);
+                    border = GamePalette.greenFace;
+                    lip = GamePalette.greenLip;
+                  } else if (isPicked) {
+                    bg = const Color(0xFFFFE4E6);
+                    border = GamePalette.coralFace;
+                    lip = GamePalette.coralLip;
+                  }
+                } else if (isPicked) {
+                  bg = const Color(0xFFFFEDD5);
+                  border = GamePalette.newOrangeBot;
+                  lip = const Color(0xFF9A3412);
+                }
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: GestureDetector(
+                    onTap: _checked ? null : () => setState(() => _picked = i),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: bg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: border, width: 2.3),
+                        boxShadow: [
+                          BoxShadow(
+                            color: lip,
+                            offset: const Offset(0, 3),
+                            blurRadius: 0,
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: GamePalette.navyPill,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(
+                                line.label,
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: GamePalette.goldBright,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              line.content,
+                              style: GoogleFonts.nunito(
+                                fontSize: 13.2,
+                                fontWeight: FontWeight.w800,
+                                color: GamePalette.navyDeep,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              if (_checked) ...[
+                const SizedBox(height: 6),
+                GameChunkyCard(
+                  color: isCorrect
+                      ? const Color(0xFFDCFCE7)
+                      : const Color(0xFFFFE4E6),
+                  borderColor: isCorrect
+                      ? GamePalette.greenFace
+                      : GamePalette.coralFace,
+                  lipColor: isCorrect
+                      ? GamePalette.greenLip
+                      : GamePalette.coralLip,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isCorrect
+                            ? 'Ketemu! Mata Detektifmu Tajam! 🕵️‍♂️'
+                            : 'Belum Tepat! Ini Kesalahan Sebenarnya:',
+                        style: GoogleFonts.fredoka(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: isCorrect
+                              ? const Color(0xFF14532D)
+                              : const Color(0xFF881337),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        widget.item.explanation,
+                        style: GoogleFonts.nunito(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF334155),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Perbaikan: ${widget.item.fixSuggestion}',
+                        style: GoogleFonts.nunito(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF166534),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              if (!_checked)
+                GameGlossyButton.gold(
+                  label: 'CEK KESALAHAN!',
+                  icon: Icons.search_rounded,
+                  onPressed: _picked == null ? null : _check,
+                )
+              else
+                GameGlossyButton(
+                  label: isCorrect ? 'TUTUP & AMBIL HADIAH' : 'COBA LAGI',
+                  onPressed: () {
+                    if (isCorrect) {
+                      Navigator.of(context).pop();
+                    } else {
+                      setState(() {
+                        _checked = false;
+                        _picked = null;
+                      });
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
