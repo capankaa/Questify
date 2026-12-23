@@ -13,12 +13,15 @@ class IllustratedCharacter extends StatefulWidget {
   });
 
   static const List<String> heroAssets = [
-    'assets/images/heroes/knight.png',
-    'assets/images/heroes/wizard.png',
-    'assets/images/heroes/ninja.png',
-    'assets/images/heroes/elf.png',
-    'assets/images/heroes/red_knight.png',
-    'assets/images/heroes/pirate.png',
+    'assets/images/heroes/knight.png',   // 0 - Knight
+    'assets/images/heroes/wizard.png',   // 1 - Wizard
+    'assets/images/heroes/ninja.png',    // 2 - Ninja
+    'assets/images/heroes/elf.png',      // 3 - Elf (Starter)
+    'assets/images/heroes/cleric.png',   // 4 - Cleric
+    'assets/images/heroes/pirate.png',   // 5 - Captain / Pirate
+    'assets/images/heroes/witch.png',    // 6 - Witch
+    'assets/images/heroes/rogue.png',    // 7 - Rogue
+    'assets/images/heroes/valkyrie.png', // 8 - Valkyrie
   ];
 
   @override

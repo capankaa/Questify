@@ -48,20 +48,23 @@ class InitialData {
       isStarter: true,
     ),
     CharacterOption(id: 0, name: 'Knight', trait: 'Ksatria Kode', price: 120),
-    CharacterOption(
-      id: 4,
-      name: 'Paladin',
-      trait: 'Ksatria Tangguh',
-      price: 180,
-    ),
+    CharacterOption(id: 4, name: 'Cleric', trait: 'Penjaga Tim', price: 160),
+    CharacterOption(id: 7, name: 'Rogue', trait: 'Pengintai Bug', price: 200),
     CharacterOption(
       id: 5,
       name: 'Captain',
       trait: 'Kapten Peluang',
       price: 240,
     ),
-    CharacterOption(id: 1, name: 'Wizard', trait: 'Penyihir Ide', price: 300),
+    CharacterOption(id: 6, name: 'Witch', trait: 'Penyihir Kreatif', price: 280),
+    CharacterOption(id: 1, name: 'Wizard', trait: 'Penyihir Ide', price: 320),
     CharacterOption(id: 2, name: 'Ninja', trait: 'Ninja Strategi', price: 360),
+    CharacterOption(
+      id: 8,
+      name: 'Valkyrie',
+      trait: 'Penakluk Karier',
+      price: 420,
+    ),
   ];
 
   static const List<String> postmortemStages = [

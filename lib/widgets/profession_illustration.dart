@@ -15,17 +15,17 @@ class ProfessionIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bgColor, iconColor, icon) = switch (profession) {
-      CareerProfession.webDev => (
+      CareerProfession.programmer => (
         const Color(0xFFE0F2FE),
         const Color(0xFF0284C7),
         Icons.language_rounded,
       ),
-      CareerProfession.mobileDev => (
+      CareerProfession.cybersecurity => (
         const Color(0xFFDCFCE7),
         const Color(0xFF059669),
         Icons.phone_iphone_rounded,
       ),
-      CareerProfession.gameDev => (
+      CareerProfession.qaEngineer => (
         const Color(0xFFEDE9FE),
         const Color(0xFF7C3AED),
         Icons.sports_esports_rounded,

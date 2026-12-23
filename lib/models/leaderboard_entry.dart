@@ -58,7 +58,7 @@ class LeaderboardBots {
       return LeaderboardEntry(
         id: 'bot_${i + 1}',
         name: '$formattedFirst $last',
-        characterId: i % 6,
+        characterId: i % 9,
         profession: professions[i % professions.length],
         points: points,
       );

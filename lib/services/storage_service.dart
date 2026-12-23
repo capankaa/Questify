@@ -124,7 +124,7 @@ class StorageService {
   }
 
   Future<List<Mission>> loadMissions({
-    CareerProfession profession = CareerProfession.webDev,
+    CareerProfession profession = CareerProfession.programmer,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final key = '$_missionsPrefix${profession.id}';
@@ -149,7 +149,7 @@ class StorageService {
 
   Future<void> saveMissions(
     List<Mission> missions, {
-    CareerProfession profession = CareerProfession.webDev,
+    CareerProfession profession = CareerProfession.programmer,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final key = '$_missionsPrefix${profession.id}';
@@ -158,7 +158,7 @@ class StorageService {
   }
 
   Future<List<Mission>> resetMissions({
-    CareerProfession profession = CareerProfession.webDev,
+    CareerProfession profession = CareerProfession.programmer,
   }) async {
     final initial = InitialData.getMissionsForProfession(profession);
     await saveMissions(initial, profession: profession);
