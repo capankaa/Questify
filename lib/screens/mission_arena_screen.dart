@@ -200,7 +200,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                                     'MISI ${widget.mission.missionNumber} • LV.${widget.mission.level}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.fredoka(
+                                    style: GoogleFonts.poppins(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       color: GamePalette.goldBright,
@@ -229,7 +229,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                                     ),
                                     child: Text(
                                       '🔥 x$_streak',
-                                      style: GoogleFonts.fredoka(
+                                      style: GoogleFonts.poppins(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w700,
                                         color: Colors.white,
@@ -341,9 +341,9 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                   ),
                   child: Text(
                     'Baca kartu materi ${_materialIndex + 1}/$total dulu sebelum 10 soal kuis ya!',
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.poppins(
                       fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       color: GamePalette.navyDeep,
                     ),
                   ),
@@ -380,7 +380,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                       ),
                       child: Text(
                         'KARTU MATERI ${_materialIndex + 1}/$total',
-                        style: GoogleFonts.fredoka(
+                        style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
@@ -390,7 +390,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                     const SizedBox(height: 14),
                     Text(
                       widget.mission.title,
-                      style: GoogleFonts.fredoka(
+                      style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: GamePalette.tealLip,
@@ -399,7 +399,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                     const SizedBox(height: 6),
                     Text(
                       heading,
-                      style: GoogleFonts.fredoka(
+                      style: GoogleFonts.poppins(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         color: GamePalette.navyDeep,
@@ -409,7 +409,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                     const SizedBox(height: 14),
                     Text(
                       body,
-                      style: GoogleFonts.nunito(
+                      style: GoogleFonts.poppins(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF334155),
@@ -438,7 +438,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                           Expanded(
                             child: Text(
                               'Materi ini juga akan muncul di tantangan Skenario & Temukan Kesalahan!',
-                              style: GoogleFonts.nunito(
+                              style: GoogleFonts.poppins(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: const Color(0xFF78350F),
@@ -461,7 +461,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
               if (_materialIndex > 0) ...[
                 Expanded(
                   flex: 4,
-                  child: GameGlossyButton.blue(
+                  child: GameGlossyButton.purple(
                     label: 'Sebelumnya',
                     onPressed: () => setState(() => _materialIndex--),
                   ),
@@ -509,7 +509,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
             ),
             child: Text(
               'SOAL $_stage / ${_questions.length}  •  BENAR: $_correctCount',
-              style: GoogleFonts.fredoka(
+              style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
@@ -534,7 +534,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                         Text(
                           q.question,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.fredoka(
+                          style: GoogleFonts.poppins(
                             fontSize: 17.5,
                             fontWeight: FontWeight.w700,
                             color: GamePalette.navyDeep,
@@ -618,7 +618,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                                 child: Center(
                                   child: Text(
                                     optionLetter,
-                                    style: GoogleFonts.fredoka(
+                                    style: GoogleFonts.poppins(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,
@@ -630,9 +630,9 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                               Expanded(
                                 child: Text(
                                   q.options[idx],
-                                  style: GoogleFonts.nunito(
+                                  style: GoogleFonts.poppins(
                                     fontSize: 13.8,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w600,
                                     color: textColor,
                                     height: 1.32,
                                   ),
@@ -679,7 +679,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                                   isCorrect
                                       ? 'Kerenn! Jawabanmu Benar! 🎉'
                                       : 'Oops, Hampir Benar!',
-                                  style: GoogleFonts.fredoka(
+                                  style: GoogleFonts.poppins(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w700,
                                     color: isCorrect
@@ -690,7 +690,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                                 const SizedBox(height: 3),
                                 Text(
                                   q.explanation,
-                                  style: GoogleFonts.nunito(
+                                  style: GoogleFonts.poppins(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
                                     color: const Color(0xFF334155),
@@ -777,7 +777,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                 child: Text(
                   'Skor: $_correctCount / ${_questions.length} Benar  •  Combo Terbaik: x$_bestStreak',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.fredoka(
+                  style: GoogleFonts.poppins(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
@@ -789,9 +789,9 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                 Text(
                   '+${widget.mission.xpReward} Koin • +${stars * 2} Permata\nMisi berikutnya di peta sudah terbuka!',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.poppins(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: const Color(0xFF15803D),
                   ),
                 )
@@ -799,7 +799,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                 Text(
                   'Jawab benar minimal 5 dari 10 soal untuk meraih bintang dan membuka misi berikutnya!',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.poppins(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF881337),

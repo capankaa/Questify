@@ -205,150 +205,170 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
+                  stops: const [0.0, 0.5, 1.0],
                   colors: [
-                    const Color(0xFF1E3A8A).withValues(alpha: 0.78),
-                    const Color(0xFF312E81).withValues(alpha: 0.86),
+                    const Color(0xFF6941E2).withValues(alpha: 0.76),
+                    const Color(0xFF366BE5).withValues(alpha: 0.78),
+                    const Color(0xFF04D6D3).withValues(alpha: 0.62),
                   ],
                 ),
               ),
             ),
           ),
           SafeArea(
-            child: Column(
+            bottom: false,
+            child: Stack(
               children: [
-                if (_isQuestionStep)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: Row(
-                      children: [
-                        _GameBackButton(onTap: _onBack),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Container(
-                            height: 14,
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              color: GamePalette.navyDeep,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                width: 1.8,
-                              ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: GamePalette.navyOutline,
-                                  offset: Offset(0, 2.5),
-                                  blurRadius: 0,
-                                ),
-                              ],
-                            ),
-                            child: LayoutBuilder(
-                              builder: (context, constraints) {
-                                final frac =
-                                    (questionIndex / _totalQuestionSteps).clamp(
-                                      0.0,
-                                      1.0,
-                                    );
-                                return Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 280),
-                                    curve: Curves.easeOutCubic,
-                                    width: constraints.maxWidth * frac,
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          GamePalette.goldBright,
-                                          GamePalette.tealTop,
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
+                Column(
+                  children: [
+                    if (_isQuestionStep)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                        child: Row(
+                          children: [
+                            _GameBackButton(onTap: _onBack),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Container(
+                                height: 14,
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  color: GamePalette.navyDeep,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                    width: 1.8,
                                   ),
-                                );
-                              },
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: GamePalette.navyOutline,
+                                      offset: Offset(0, 2.5),
+                                      blurRadius: 0,
+                                    ),
+                                  ],
+                                ),
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final frac =
+                                        (questionIndex / _totalQuestionSteps)
+                                            .clamp(0.0, 1.0);
+                                    return Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 280,
+                                        ),
+                                        curve: Curves.easeOutCubic,
+                                        width: constraints.maxWidth * frac,
+                                        decoration: BoxDecoration(
+                                          gradient: const LinearGradient(
+                                            colors: [
+                                              GamePalette.goldBright,
+                                              GamePalette.tealTop,
+                                            ],
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 12),
+                            GameStrokeText(
+                              '${questionIndex.toString().padLeft(2, '0')}/0$_totalQuestionSteps',
+                              fontSize: 14,
+                              fillColor: GamePalette.goldBright,
+                              strokeColor: GamePalette.navyDeep,
+                              strokeWidth: 3.5,
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        GameStrokeText(
-                          '${questionIndex.toString().padLeft(2, '0')}/0$_totalQuestionSteps',
-                          fontSize: 14,
-                          fillColor: GamePalette.goldBright,
-                          strokeColor: GamePalette.navyDeep,
-                          strokeWidth: 3.5,
+                      )
+                    else if (_step == 1 || _step == 6)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _GameBackButton(onTap: _onBack),
                         ),
-                      ],
-                    ),
-                  )
-                else if (_step == 1 || _step == 6)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: _GameBackButton(onTap: _onBack),
-                    ),
-                  )
-                else
-                  const SizedBox(height: 18),
+                      )
+                    else
+                      const SizedBox(height: 18),
 
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 260),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, anim) {
-                      return FadeTransition(
-                        opacity: anim,
-                        child: SlideTransition(
-                          position: Tween<Offset>(
-                            begin: const Offset(0.04, 0),
-                            end: Offset.zero,
-                          ).animate(anim),
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: _buildCurrentStep(),
-                  ),
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 260),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, anim) {
+                          return FadeTransition(
+                            opacity: anim,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0.04, 0),
+                                end: Offset.zero,
+                              ).animate(anim),
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: _buildCurrentStep(),
+                      ),
+                    ),
+                  ],
                 ),
 
-                Container(
-                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        const Color(0xFF1E1B4B).withValues(alpha: 0.0),
-                        const Color(0xFF1E1B4B).withValues(alpha: 0.55),
-                      ],
+                // Smooth edge-to-edge bottom CTA overlay (clears home indicator)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(
+                      18,
+                      26,
+                      18,
+                      MediaQuery.paddingOf(context).bottom + 14,
                     ),
-                  ),
-                  child: _step == 6
-                      ? GameGlossyButton.gold(
-                          label: _isSaving ? 'MENYIAPKAN...' : _buttonLabel,
-                          icon: Icons.rocket_launch_rounded,
-                          fontSize: 16,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 14,
-                          ),
-                          onPressed: _isSaving ? null : _onNext,
-                        )
-                      : Opacity(
-                          opacity: _canProceed ? 1.0 : 0.48,
-                          child: GameGlossyButton.blue(
-                            label: _buttonLabel,
-                            icon: Icons.arrow_forward_rounded,
-                            fontSize: 15.5,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          const Color(0xFF0A1426).withValues(alpha: 0.0),
+                          const Color(0xFF0A1426).withValues(alpha: 0.52),
+                        ],
+                      ),
+                    ),
+                    child: _step == 6
+                        ? GameGlossyButton.gold(
+                            label: _isSaving ? 'MENYIAPKAN...' : _buttonLabel,
+                            icon: Icons.rocket_launch_rounded,
+                            fontSize: 16,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 20,
                               vertical: 14,
                             ),
-                            onPressed: _canProceed ? _onNext : null,
+                            onPressed: _isSaving ? null : _onNext,
+                          )
+                        : Opacity(
+                            opacity: _canProceed ? 1.0 : 0.48,
+                            child: GameGlossyButton.purple(
+                              label: _buttonLabel,
+                              icon: Icons.arrow_forward_rounded,
+                              fontSize: 15.5,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 14,
+                              ),
+                              onPressed: _canProceed ? _onNext : null,
+                            ),
                           ),
-                        ),
+                  ),
                 ),
               ],
             ),
@@ -420,7 +440,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Center(
       key: key,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        padding: const EdgeInsets.fromLTRB(24, 14, 24, 124),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -471,11 +491,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: GoogleFonts.nunito(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
                 color: Colors.white.withValues(alpha: 0.92),
-                height: 1.4,
+                height: 1.45,
               ),
             ),
             if (showSummaryChips) ...[
@@ -548,10 +568,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _buildSectionLabel(String text) {
     return Text(
       text,
-      style: GoogleFonts.fredoka(
-        fontSize: 12.5,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.0,
+      style: GoogleFonts.poppins(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 1.1,
         color: GamePalette.goldBright,
         shadows: const [
           Shadow(
@@ -615,7 +635,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return ListView(
       key: const ValueKey('step_profession'),
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 128),
       children: [
         _buildPromptHeader(
           characterId: 0,
@@ -643,20 +663,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     children: [
                       Text(
                         prof.title,
-                        style: GoogleFonts.fredoka(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w700,
+                        style: GoogleFonts.poppins(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
                           color: GamePalette.navyDeep,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         prof.tagline,
-                        style: GoogleFonts.nunito(
-                          fontSize: 12.2,
-                          fontWeight: FontWeight.w700,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
                           color: const Color(0xFF475569),
-                          height: 1.28,
+                          height: 1.32,
                         ),
                       ),
                     ],
@@ -690,7 +710,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return ListView(
       key: const ValueKey('step_level'),
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 128),
       children: [
         _buildPromptHeader(
           characterId: 1,
@@ -747,18 +767,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     children: [
                       Text(
                         level.title,
-                        style: GoogleFonts.fredoka(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
+                        style: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
                           color: GamePalette.navyDeep,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         level.subtitle,
-                        style: GoogleFonts.nunito(
+                        style: GoogleFonts.poppins(
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w400,
                           color: const Color(0xFF475569),
                         ),
                       ),
@@ -798,7 +818,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return ListView(
       key: const ValueKey('step_goal'),
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 128),
       children: [
         _buildPromptHeader(
           characterId: 6,
@@ -821,9 +841,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   Text(
                     goal.durationLabel,
-                    style: GoogleFonts.fredoka(
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w700,
+                    style: GoogleFonts.poppins(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
                       color: GamePalette.navyDeep,
                     ),
                   ),
@@ -840,9 +860,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                     child: Text(
                       goal.paceLabel,
-                      style: GoogleFonts.nunito(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                         color: isSelected
                             ? Colors.white
                             : GamePalette.navyPill,
@@ -876,7 +896,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Expanded(
                 child: Text(
                   'Konsisten beberapa menit setiap hari jauh lebih efektif untuk menjaga streak dan koinmu!',
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.poppins(
                     fontSize: 12.2,
                     fontWeight: FontWeight.w700,
                     color: Colors.white.withValues(alpha: 0.94),
@@ -895,7 +915,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return ListView(
       key: const ValueKey('step_account'),
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 128),
       children: [
         _buildPromptHeader(
           characterId: _starterCharacterId,
@@ -922,8 +942,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 if (_nameError != null) _nameError = null;
               });
             },
-            style: GoogleFonts.nunito(
-              fontWeight: FontWeight.w800,
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.w600,
               color: GamePalette.navyDeep,
             ),
             decoration: InputDecoration(
@@ -973,7 +993,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               child: Text(
                 '${InitialData.characterOptions.length} HERO',
-                style: GoogleFonts.fredoka(
+                style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: GamePalette.goldBright,
@@ -985,7 +1005,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         const SizedBox(height: 4),
         Text(
           'Mulai gratis dengan Elf, lalu kumpulkan koin untuk membuka hero lain di Toko!',
-          style: GoogleFonts.nunito(
+          style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: Colors.white.withValues(alpha: 0.9),
@@ -1066,7 +1086,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               option.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.fredoka(
+                              style: GoogleFonts.poppins(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: GamePalette.navyDeep,
@@ -1076,9 +1096,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               isStarter ? 'GRATIS' : '🪙 ${option.price}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.nunito(
+                              style: GoogleFonts.poppins(
                                 fontSize: 10.2,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 color: isStarter
                                     ? const Color(0xFF15803D)
                                     : const Color(0xFF64748B),
@@ -1172,9 +1192,9 @@ class _GameSummaryChip extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.poppins(
               fontSize: 12,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: GamePalette.navyDeep,
             ),
           ),

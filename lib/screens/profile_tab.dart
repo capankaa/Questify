@@ -102,7 +102,7 @@ class ProfileTab extends StatelessWidget {
                                 ),
                                 child: Text(
                                   'LV.${levelInfo.level} • ${profile.profession.badgeLabel}',
-                                  style: GoogleFonts.fredoka(
+                                  style: GoogleFonts.poppins(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white,
@@ -135,7 +135,7 @@ class ProfileTab extends StatelessWidget {
                                       const SizedBox(width: 4),
                                       Text(
                                         'Ubah',
-                                        style: GoogleFonts.fredoka(
+                                        style: GoogleFonts.poppins(
                                           fontSize: 11.5,
                                           color: Colors.white,
                                         ),
@@ -182,7 +182,7 @@ class ProfileTab extends StatelessWidget {
                           ),
                           Text(
                             '${profile.profession.title} • ${levelInfo.title}',
-                            style: GoogleFonts.nunito(
+                            style: GoogleFonts.poppins(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: const Color(0xFFFFF59D),
@@ -245,7 +245,7 @@ class ProfileTab extends StatelessWidget {
                     Text(
                       'Pakai koin hasil misi & reward untuk membuka semua hero!',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.nunito(
+                      style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF4C1D95),
@@ -310,7 +310,7 @@ class ProfileTab extends StatelessWidget {
                                         : isUnlocked
                                         ? 'PUNYA'
                                         : 'TERKUNCI',
-                                    style: GoogleFonts.fredoka(
+                                    style: GoogleFonts.poppins(
                                       fontSize: 8.8,
                                       fontWeight: FontWeight.w700,
                                       color: isEquipped
@@ -335,7 +335,7 @@ class ProfileTab extends StatelessWidget {
                               ),
                               Text(
                                 option.name,
-                                style: GoogleFonts.fredoka(
+                                style: GoogleFonts.poppins(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w700,
                                   color: GamePalette.navyDeep,
@@ -345,7 +345,7 @@ class ProfileTab extends StatelessWidget {
                                 option.trait,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.nunito(
+                                style: GoogleFonts.poppins(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
                                   color: const Color(0xFF64748B),
@@ -396,7 +396,7 @@ class ProfileTab extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: GameGlossyButton.blue(
+                          child: GameGlossyButton.purple(
                             label: 'Reset Demo',
                             icon: Icons.restart_alt_rounded,
                             fontSize: 13,
@@ -453,7 +453,7 @@ class _StatTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             value,
-            style: GoogleFonts.fredoka(
+            style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: Colors.white,
@@ -461,7 +461,7 @@ class _StatTile extends StatelessWidget {
           ),
           Text(
             label,
-            style: GoogleFonts.fredoka(
+            style: GoogleFonts.poppins(
               fontSize: 9,
               fontWeight: FontWeight.w700,
               color: Colors.white70,

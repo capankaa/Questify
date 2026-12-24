@@ -74,7 +74,7 @@ class StoreTab extends StatelessWidget {
                       children: [
                         Text(
                           'Toko Karakter',
-                          style: GoogleFonts.fredoka(
+                          style: GoogleFonts.poppins(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
@@ -121,7 +121,7 @@ class StoreTab extends StatelessWidget {
                               const SizedBox(width: 5),
                               Text(
                                 '${profile.coins} Koin',
-                                style: GoogleFonts.fredoka(
+                                style: GoogleFonts.poppins(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,
                                   color: const Color(0xFFFFF59D),
@@ -257,7 +257,7 @@ class _StoreHeroCard extends StatelessWidget {
                     : (isUnlocked ? 'DIMILIKI' : 'TERKUNCI'),
                 style: TextStyle(
                   fontSize: 9,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: isEquipped
                       ? AppColors.greenText
                       : (isUnlocked
@@ -305,7 +305,7 @@ class _StoreHeroCard extends StatelessWidget {
             option.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.poppins(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary,
@@ -383,7 +383,7 @@ class _StoreHeroCard extends StatelessWidget {
                         isEquipped
                             ? 'Aktif'
                             : (isUnlocked ? 'Pakai' : '${option.price}'),
-                        style: GoogleFonts.fredoka(
+                        style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: isEquipped

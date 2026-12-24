@@ -54,7 +54,7 @@ class AppTheme {
         surface: AppColors.card,
       ),
       textTheme: baseTheme.textTheme.apply(
-        fontFamily: GoogleFonts.nunito().fontFamily,
+        fontFamily: GoogleFonts.poppins().fontFamily,
         bodyColor: AppColors.textPrimary,
         displayColor: AppColors.textPrimary,
       ),
@@ -64,9 +64,10 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0.5,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: GoogleFonts.outfit(
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
+        titleTextStyle: GoogleFonts.jomhuria(
+          fontSize: 32,
+          fontWeight: FontWeight.w400,
+          letterSpacing: 0.6,
           color: AppColors.indigoDark,
         ),
       ),
@@ -76,9 +77,9 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
-          return GoogleFonts.nunito(
+          return GoogleFonts.poppins(
             fontSize: 11.5,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
             color: isSelected ? AppColors.violet : AppColors.textSecondary,
           );
         }),
@@ -94,14 +95,15 @@ class AppTheme {
 
   static TextStyle displayHeading({
     double fontSize = 20,
-    FontWeight fontWeight = FontWeight.w700,
+    FontWeight fontWeight = FontWeight.w400,
     Color color = AppColors.indigoDark,
   }) {
-    return GoogleFonts.outfit(
-      fontSize: fontSize,
-      fontWeight: fontWeight,
+    return GoogleFonts.jomhuria(
+      fontSize: fontSize * 1.48,
+      fontWeight: FontWeight.w400,
       color: color,
-      height: 1.2,
+      letterSpacing: 0.5,
+      height: 0.94,
     );
   }
 
@@ -110,11 +112,11 @@ class AppTheme {
     FontWeight fontWeight = FontWeight.w700,
     Color color = AppColors.textPrimary,
   }) {
-    return GoogleFonts.outfit(
+    return GoogleFonts.poppins(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
-      letterSpacing: 0.3,
+      letterSpacing: 0.1,
     );
   }
 

@@ -232,7 +232,7 @@ class _GameNavTabState extends State<_GameNavTab> {
                       ),
                       child: Text(
                         item.badgeCount > 9 ? '9+' : '${item.badgeCount}',
-                        style: GoogleFonts.fredoka(
+                        style: GoogleFonts.poppins(
                           fontSize: 8.5,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
@@ -305,7 +305,7 @@ class _GameNavTabState extends State<_GameNavTab> {
                           child: Text(
                             item.label.toUpperCase(),
                             maxLines: 1,
-                            style: GoogleFonts.fredoka(
+                            style: GoogleFonts.poppins(
                               fontSize: 10.2,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.5,

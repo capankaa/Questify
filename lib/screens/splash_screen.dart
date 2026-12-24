@@ -731,7 +731,7 @@ class _SplashScreenState extends State<SplashScreen>
                                           return Text(
                                             'LOADING... $pct%',
                                             textAlign: TextAlign.center,
-                                            style: GoogleFonts.fredoka(
+                                            style: GoogleFonts.poppins(
                                               fontSize: 16,
                                               fontWeight: FontWeight.w700,
                                               letterSpacing: 1.0,
@@ -938,7 +938,7 @@ class _QuestifyPlayButtonState extends State<_QuestifyPlayButton> {
                 const SizedBox(width: 6),
                 Text(
                   'PLAY',
-                  style: GoogleFonts.fredoka(
+                  style: GoogleFonts.poppins(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 2.0,

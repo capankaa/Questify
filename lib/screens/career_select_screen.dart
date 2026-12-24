@@ -123,15 +123,18 @@ class _CareerSelectScreenState extends State<CareerSelectScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
+                  stops: const [0.0, 0.5, 1.0],
                   colors: [
-                    const Color(0xFF1E3A8A).withValues(alpha: 0.78),
-                    const Color(0xFF312E81).withValues(alpha: 0.84),
+                    const Color(0xFF6941E2).withValues(alpha: 0.76),
+                    const Color(0xFF366BE5).withValues(alpha: 0.78),
+                    const Color(0xFF04D6D3).withValues(alpha: 0.62),
                   ],
                 ),
               ),
             ),
           ),
           SafeArea(
+            bottom: false,
             child: Column(
               children: [
                 // Top Bar
@@ -192,7 +195,7 @@ class _CareerSelectScreenState extends State<CareerSelectScreen> {
                               textAlign: widget.isSwitchingMode
                                   ? TextAlign.left
                                   : TextAlign.center,
-                              style: GoogleFonts.nunito(
+                              style: GoogleFonts.poppins(
                                 fontSize: 12.2,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white.withValues(alpha: 0.9),
@@ -238,9 +241,9 @@ class _CareerSelectScreenState extends State<CareerSelectScreen> {
                           ),
                           child: Text(
                             'Pilih jalur utama dulu — nanti kamu bebas mampir & coba semua karier lainnya kapan saja!',
-                            style: GoogleFonts.nunito(
+                            style: GoogleFonts.poppins(
                               fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: GamePalette.navyDeep,
                               height: 1.3,
                             ),
@@ -338,7 +341,7 @@ class _CareerSelectScreenState extends State<CareerSelectScreen> {
                                                 prof.title,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: GoogleFonts.fredoka(
+                                                style: GoogleFonts.poppins(
                                                   fontSize: 16,
                                                   fontWeight: FontWeight.w700,
                                                   color: GamePalette.navyDeep,
@@ -362,7 +365,7 @@ class _CareerSelectScreenState extends State<CareerSelectScreen> {
                                                 ),
                                                 child: Text(
                                                   'AKTIF',
-                                                  style: GoogleFonts.fredoka(
+                                                  style: GoogleFonts.poppins(
                                                     fontSize: 8.5,
                                                     color: Colors.white,
                                                   ),
@@ -375,7 +378,7 @@ class _CareerSelectScreenState extends State<CareerSelectScreen> {
                                           prof.tagline,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.nunito(
+                                          style: GoogleFonts.poppins(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w700,
                                             color: const Color(0xFF475569),
@@ -410,7 +413,7 @@ class _CareerSelectScreenState extends State<CareerSelectScreen> {
                                               const SizedBox(width: 8),
                                               Text(
                                                 '$done/$total • ★$stars',
-                                                style: GoogleFonts.fredoka(
+                                                style: GoogleFonts.poppins(
                                                   fontSize: 10.5,
                                                   color: const Color(
                                                     0xFF334155,
@@ -445,7 +448,12 @@ class _CareerSelectScreenState extends State<CareerSelectScreen> {
 
                 // Bottom Play CTA
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    8,
+                    16,
+                    MediaQuery.paddingOf(context).bottom + 14,
+                  ),
                   child: GameGlossyButton(
                     label: _saving
                         ? 'MEMUAT ARENA...'

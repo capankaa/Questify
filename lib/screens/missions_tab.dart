@@ -190,7 +190,7 @@ class _MissionsTabState extends State<MissionsTab> {
                   const SizedBox(height: 4),
                   Text(
                     '1 Arena • 45 Misi • 10 Soal/Misi',
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.poppins(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                       color: Colors.white70,
@@ -273,7 +273,7 @@ class _MissionsTabState extends State<MissionsTab> {
                                   children: [
                                     Text(
                                       'Level ${lvl + 1} • ${arena.name}',
-                                      style: GoogleFonts.fredoka(
+                                      style: GoogleFonts.poppins(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
                                         color: Colors.white,
@@ -281,7 +281,7 @@ class _MissionsTabState extends State<MissionsTab> {
                                     ),
                                     Text(
                                       '$done/$total misi selesai • $stars/${total * 3} bintang',
-                                      style: GoogleFonts.nunito(
+                                      style: GoogleFonts.poppins(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w700,
                                         color: const Color(0xFFFFF59D),
@@ -334,7 +334,7 @@ class _MissionsTabState extends State<MissionsTab> {
                 strokeWidth: 4,
               ),
               const SizedBox(height: 16),
-              GameGlossyButton.blue(
+              GameGlossyButton.purple(
                 label: 'Edit Profil & Ganti Profesi',
                 icon: Icons.edit_rounded,
                 onPressed: () {
@@ -398,7 +398,7 @@ class _MissionsTabState extends State<MissionsTab> {
                 '• Skor ≥90% dapat 3 bintang emas & bonus permata.\n'
                 '• Selesaikan misi untuk buka tantangan Skenario & Temukan Kesalahan.\n'
                 '• Klaim koin di tab REWARD untuk membuka semua karakter lucu!',
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.poppins(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   height: 1.45,
@@ -517,7 +517,7 @@ class _MissionsTabState extends State<MissionsTab> {
                   bgColors: const [Color(0xFF7B5CFF), Color(0xFF4324A8)],
                   icon: Text(
                     '$completedCount',
-                    style: GoogleFonts.fredoka(
+                    style: GoogleFonts.poppins(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,

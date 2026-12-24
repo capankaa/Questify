@@ -144,7 +144,7 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
                                 const SizedBox(height: 3),
                                 Text(
                                   'Uji materi yang sudah dipelajari! ($completedCount/$totalCount selesai)',
-                                  style: GoogleFonts.nunito(
+                                  style: GoogleFonts.poppins(
                                     fontSize: 12.2,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white.withValues(alpha: 0.9),
@@ -301,7 +301,7 @@ class _ModeTabButton extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.fredoka(
+                style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: active ? Colors.white : Colors.white70,
@@ -392,7 +392,7 @@ class _ChallengeCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         badgeText,
-                        style: GoogleFonts.fredoka(
+                        style: GoogleFonts.poppins(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
@@ -420,7 +420,7 @@ class _ChallengeCard extends StatelessWidget {
                   ),
                   child: Text(
                     isDone ? '✓ SELESAI' : '+$rewardCoins 🪙 +$rewardGems 💎',
-                    style: GoogleFonts.fredoka(
+                    style: GoogleFonts.poppins(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: isDone
@@ -434,7 +434,7 @@ class _ChallengeCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               title,
-              style: GoogleFonts.fredoka(
+              style: GoogleFonts.poppins(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: isLocked ? Colors.black45 : GamePalette.navyDeep,
@@ -445,7 +445,7 @@ class _ChallengeCard extends StatelessWidget {
               subtitle,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.poppins(
                 fontSize: 12.8,
                 fontWeight: FontWeight.w700,
                 color: isLocked ? Colors.black38 : const Color(0xFF475569),
@@ -472,7 +472,7 @@ class _ChallengeCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       lockHint,
-                      style: GoogleFonts.fredoka(
+                      style: GoogleFonts.poppins(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF475569),
@@ -593,7 +593,7 @@ class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
                   Expanded(
                     child: Text(
                       widget.item.title,
-                      style: GoogleFonts.fredoka(
+                      style: GoogleFonts.poppins(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: GamePalette.navyDeep,
@@ -612,7 +612,7 @@ class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
                   children: [
                     Text(
                       'SKENARIO:',
-                      style: GoogleFonts.fredoka(
+                      style: GoogleFonts.poppins(
                         fontSize: 11,
                         color: GamePalette.eventPurpleBot,
                       ),
@@ -620,7 +620,7 @@ class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
                     const SizedBox(height: 4),
                     Text(
                       widget.item.scenario,
-                      style: GoogleFonts.nunito(
+                      style: GoogleFonts.poppins(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF334155),
@@ -630,7 +630,7 @@ class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
                     const SizedBox(height: 8),
                     Text(
                       widget.item.question,
-                      style: GoogleFonts.fredoka(
+                      style: GoogleFonts.poppins(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: GamePalette.navyDeep,
@@ -675,7 +675,7 @@ class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
                     children: [
                       Text(
                         'Mantap! ($_matchedPoints kata kunci relevan terdeteksi) 🎉',
-                        style: GoogleFonts.fredoka(
+                        style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF14532D),
@@ -684,14 +684,14 @@ class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
                       const SizedBox(height: 6),
                       Text(
                         'Contoh Jawaban Ideal:',
-                        style: GoogleFonts.fredoka(
+                        style: GoogleFonts.poppins(
                           fontSize: 12,
                           color: const Color(0xFF166534),
                         ),
                       ),
                       Text(
                         widget.item.sampleAnswer,
-                        style: GoogleFonts.nunito(
+                        style: GoogleFonts.poppins(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF14532D),
@@ -795,7 +795,7 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
                       children: [
                         Text(
                           widget.item.title,
-                          style: GoogleFonts.fredoka(
+                          style: GoogleFonts.poppins(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: GamePalette.navyDeep,
@@ -803,7 +803,7 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
                         ),
                         Text(
                           widget.item.contextHint,
-                          style: GoogleFonts.nunito(
+                          style: GoogleFonts.poppins(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFF92400E),
@@ -871,7 +871,7 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
                             child: Center(
                               child: Text(
                                 line.label,
-                                style: GoogleFonts.fredoka(
+                                style: GoogleFonts.poppins(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
                                   color: GamePalette.goldBright,
@@ -883,9 +883,9 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
                           Expanded(
                             child: Text(
                               line.content,
-                              style: GoogleFonts.nunito(
+                              style: GoogleFonts.poppins(
                                 fontSize: 13.2,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 color: GamePalette.navyDeep,
                               ),
                             ),
@@ -915,7 +915,7 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
                         isCorrect
                             ? 'Ketemu! Mata Detektifmu Tajam! 🕵️‍♂️'
                             : 'Belum Tepat! Ini Kesalahan Sebenarnya:',
-                        style: GoogleFonts.fredoka(
+                        style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: isCorrect
@@ -926,7 +926,7 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
                       const SizedBox(height: 4),
                       Text(
                         widget.item.explanation,
-                        style: GoogleFonts.nunito(
+                        style: GoogleFonts.poppins(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF334155),
@@ -935,9 +935,9 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
                       const SizedBox(height: 6),
                       Text(
                         'Perbaikan: ${widget.item.fixSuggestion}',
-                        style: GoogleFonts.nunito(
+                        style: GoogleFonts.poppins(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: const Color(0xFF166534),
                         ),
                       ),
