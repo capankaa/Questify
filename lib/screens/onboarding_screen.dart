@@ -347,7 +347,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: _step == 6
                         ? GameGlossyButton.gold(
                             label: _isSaving ? 'MENYIAPKAN...' : _buttonLabel,
-                            icon: Icons.rocket_launch_rounded,
                             fontSize: 16,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 20,
@@ -359,7 +358,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             opacity: _canProceed ? 1.0 : 0.48,
                             child: GameGlossyButton.purple(
                               label: _buttonLabel,
-                              icon: Icons.arrow_forward_rounded,
                               fontSize: 15.5,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
