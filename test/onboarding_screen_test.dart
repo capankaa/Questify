@@ -71,10 +71,10 @@ void main() {
           home: MissionsTab(
             profile: const UserProfile(
               name: 'Tester',
-              profession: CareerProfession.programmer,
+              profession: CareerProfession.webDev,
             ),
             missions: InitialData.getMissionsForProfession(
-              CareerProfession.programmer,
+              CareerProfession.webDev,
             ),
             pendingChallengesCount: 0,
             claimableRewardsCount: 0,

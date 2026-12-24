@@ -57,9 +57,6 @@ class CareerMapStyle {
 
   static CareerMapStyle forProfession(CareerProfession profession) {
     switch (profession) {
-      case CareerProfession.programmer:
-      case CareerProfession.cybersecurity:
-      case CareerProfession.qaEngineer:
       case CareerProfession.webDev:
         return const CareerMapStyle(
           levelAssets: [
@@ -111,7 +108,7 @@ class CareerMapStyle {
           pathSwingRatio: 0.22,
           nodeRadiusFactor: 1.0,
         );
-      case CareerProfession.cybersecurity:
+      case CareerProfession.mobileDev:
         return const CareerMapStyle(
           levelAssets: [
             'assets/images/map_mobile_dev.jpg',
@@ -162,7 +159,7 @@ class CareerMapStyle {
           pathSwingRatio: 0.24,
           nodeRadiusFactor: 1.0,
         );
-      case CareerProfession.qaEngineer:
+      case CareerProfession.gameDev:
         return const CareerMapStyle(
           levelAssets: [
             'assets/images/map_game_dev.jpg',
@@ -639,14 +636,11 @@ class ArenaThemes {
   static ArenaTheme forProfession(CareerProfession profession, int idx) {
     final safeIdx = idx.clamp(0, 4);
     switch (profession) {
-      case CareerProfession.programmer:
-      case CareerProfession.cybersecurity:
-      case CareerProfession.qaEngineer:
       case CareerProfession.webDev:
         return _webDevArenas[safeIdx];
-      case CareerProfession.cybersecurity:
+      case CareerProfession.mobileDev:
         return _mobileDevArenas[safeIdx];
-      case CareerProfession.qaEngineer:
+      case CareerProfession.gameDev:
         return _gameDevArenas[safeIdx];
       case CareerProfession.dataAnalyst:
         return _dataArenas[safeIdx];

@@ -17,35 +17,17 @@ enum CareerProfession {
     tagline: 'Ciptakan dunia, karakter, dan mekanika game impian',
     badgeLabel: 'GAME',
   ),
-  uiux(
-    id: 'uiux',
-    title: 'UI/UX',
-    tagline: 'Rancang pengalaman & antarmuka produk digital',
-    badgeLabel: 'UI/UX',
-  ),
-  programmer(
-    id: 'programmer',
-    title: 'Web Develop',
-    tagline: 'Bangun website, frontend, dan backend modern',
-    badgeLabel: 'WEB',
-  ),
   dataAnalyst(
     id: 'data_analyst',
     title: 'Data Analyze',
     tagline: 'Olah data mentah menjadi insight & keputusan bisnis',
     badgeLabel: 'DATA',
   ),
-  cybersecurity(
-    id: 'cybersecurity',
-    title: 'Mobile App',
-    tagline: 'Kembangkan aplikasi Android & iOS yang responsif',
-    badgeLabel: 'MOBILE',
-  ),
-  qaEngineer(
-    id: 'qa_engineer',
-    title: 'QA Engineer',
-    tagline: 'Uji kualitas, buru bug & bangun automated testing',
-    badgeLabel: 'QA',
+  uiux(
+    id: 'uiux',
+    title: 'UI/UX Designer',
+    tagline: 'Rancang pengalaman & antarmuka produk digital',
+    badgeLabel: 'UI/UX',
   );
 
   final String id;
@@ -60,18 +42,26 @@ enum CareerProfession {
     required this.badgeLabel,
   });
 
-  static const List<CareerProfession> availableProfessions = [
-    uiux,
-    programmer,
-    dataAnalyst,
-    cybersecurity,
-  ];
+  static const List<CareerProfession> availableProfessions = values;
 
   static CareerProfession fromId(String? id) {
-    return CareerProfession.values.firstWhere(
-      (p) => p.id == id,
-      orElse: () => CareerProfession.uiux,
-    );
+    switch (id) {
+      case 'web_dev':
+      case 'programmer':
+        return CareerProfession.webDev;
+      case 'mobile_dev':
+      case 'cybersecurity':
+        return CareerProfession.mobileDev;
+      case 'game_dev':
+      case 'qa_engineer':
+        return CareerProfession.gameDev;
+      case 'data_analyst':
+        return CareerProfession.dataAnalyst;
+      case 'uiux':
+        return CareerProfession.uiux;
+      default:
+        return CareerProfession.webDev;
+    }
   }
 }
 

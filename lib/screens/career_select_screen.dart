@@ -76,35 +76,31 @@ class _CareerSelectScreenState extends State<CareerSelectScreen> {
 
   Color _accentFor(CareerProfession prof) {
     switch (prof) {
-      case CareerProfession.programmer:
+      case CareerProfession.webDev:
         return const Color(0xFF0284C7);
-      case CareerProfession.cybersecurity:
+      case CareerProfession.mobileDev:
         return const Color(0xFF10B981);
-      case CareerProfession.qaEngineer:
+      case CareerProfession.gameDev:
         return const Color(0xFF7C3AED);
       case CareerProfession.dataAnalyst:
         return const Color(0xFFF59E0B);
       case CareerProfession.uiux:
         return const Color(0xFFEC4899);
-      default:
-        return const Color(0xFF0284C7);
     }
   }
 
   Color _lipFor(CareerProfession prof) {
     switch (prof) {
-      case CareerProfession.programmer:
+      case CareerProfession.webDev:
         return const Color(0xFF075985);
-      case CareerProfession.cybersecurity:
+      case CareerProfession.mobileDev:
         return const Color(0xFF047857);
-      case CareerProfession.qaEngineer:
+      case CareerProfession.gameDev:
         return const Color(0xFF5B21B6);
       case CareerProfession.dataAnalyst:
         return const Color(0xFFB45309);
       case CareerProfession.uiux:
         return const Color(0xFF9D174D);
-      default:
-        return const Color(0xFF075985);
     }
   }
 

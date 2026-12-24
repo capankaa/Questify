@@ -29,7 +29,7 @@ class MissionArenaScreen extends StatefulWidget {
 
   const MissionArenaScreen({
     super.key,
-    this.profession = CareerProfession.programmer,
+    this.profession = CareerProfession.webDev,
     required this.mission,
     required this.characterId,
     required this.currentLevel,
