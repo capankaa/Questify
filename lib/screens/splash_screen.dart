@@ -930,14 +930,8 @@ class _QuestifyPlayButtonState extends State<_QuestifyPlayButton> {
                     ),
                   )
                 else
-                  const Icon(
-                    Icons.play_arrow_rounded,
-                    size: 30,
-                    color: Color(0xFF881337),
-                  ),
-                const SizedBox(width: 6),
-                Text(
-                  'PLAY',
+                  Text(
+                    'PLAY',
                   style: GoogleFonts.poppins(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,

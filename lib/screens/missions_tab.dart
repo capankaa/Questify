@@ -208,6 +208,20 @@ class _MissionsTabState extends State<MissionsTab> {
                     ),
                     onPressed: () {
                       Navigator.of(ctx).pop();
+                      if (widget.missions
+                              .where((m) => m.status == MissionStatus.completed)
+                              .length <
+                          5) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Selesaikan Level 1 (5 misi) terlebih dahulu untuk mampir ke karier lain!',
+                            ),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                        return;
+                      }
                       widget.onSwitchCareer();
                     },
                   ),
@@ -499,14 +513,31 @@ class _MissionsTabState extends State<MissionsTab> {
                   label: widget.profile.profession.badgeLabel,
                   semanticLabel: 'Ganti profesi',
                   shape: GameSideButtonShape.roundedSquare,
-                  bgColors: const [Color(0xFFEC4899), Color(0xFF9D174D)],
+                  bgColors: levelInfo.level >= 2
+                      ? const [Color(0xFFEC4899), Color(0xFF9D174D)]
+                      : const [Color(0xFF94A3B8), Color(0xFF475569)],
                   ringColor: const Color(0xFFFFE4E6),
-                  icon: const Icon(
-                    Icons.swap_horiz_rounded,
+                  icon: Icon(
+                    levelInfo.level >= 2
+                        ? Icons.swap_horiz_rounded
+                        : Icons.lock_rounded,
                     color: Colors.white,
                     size: 24,
                   ),
-                  onTap: widget.onSwitchCareer,
+                  onTap: () {
+                    if (levelInfo.level < 2) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Selesaikan Level 1 (5 misi) terlebih dahulu untuk mampir ke karier lain!',
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                      return;
+                    }
+                    widget.onSwitchCareer();
+                  },
                 ),
                 const SizedBox(height: 12),
                 GameSideButton(
