@@ -226,7 +226,7 @@ class AchievementsTab extends StatelessWidget {
                                     ),
                                     Text(
                                       '$unlockedCount/${achievements.length} terbuka • $claimableCount hadiah siap diklaim!',
-                                      style: GoogleFonts.nunito(
+                                      style: GoogleFonts.poppins(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                         color: Colors.white.withValues(
@@ -369,7 +369,7 @@ class _RewardBadgeCard extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.fredoka(
+            style: GoogleFonts.poppins(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
               color: unlocked ? GamePalette.navyDeep : const Color(0xFF64748B),
@@ -381,7 +381,7 @@ class _RewardBadgeCard extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.poppins(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
               color: const Color(0xFF475569),
@@ -411,7 +411,7 @@ class _RewardBadgeCard extends StatelessWidget {
               onPressed: onClaim,
             )
           else if (unlocked && claimed)
-            GameGlossyButton.blue(
+            GameGlossyButton.purple(
               label: 'Sertifikat',
               icon: Icons.workspace_premium_rounded,
               fontSize: 11.2,
@@ -430,7 +430,7 @@ class _RewardBadgeCard extends StatelessWidget {
               child: Text(
                 '${spec.current.clamp(0, spec.target)}/${spec.target} • +${spec.rewardCoins} 🪙',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.fredoka(
+                style: GoogleFonts.poppins(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   color: const Color(0xFF64748B),

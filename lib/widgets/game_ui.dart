@@ -8,23 +8,25 @@ import 'package:google_fonts/google_fonts.dart';
 class GamePalette {
   static const Color navyDeep = Color(0xFF0A1426);
   static const Color navyPill = Color(0xFF152542);
-  static const Color navyRim = Color(0xFF5EB8FF);
+  static const Color navyRim = Color(0xFF366BE5);
   static const Color navyOutline = Color(0xFF081020);
 
-  static const Color tealTop = Color(0xFF42E6DF);
-  static const Color tealFace = Color(0xFF0CA8AD);
-  static const Color tealLip = Color(0xFF065E68);
+  // Core Questify Splash Palette (#6941E2, #366BE5, #04D6D3)
+  static const Color tealTop = Color(0xFF04D6D3);
+  static const Color tealFace = Color(0xFF04B8B5);
+  static const Color tealLip = Color(0xFF027876);
 
-  static const Color goldBright = Color(0xFFFFEE58);
-  static const Color goldFace = Color(0xFFFFBE1A);
-  static const Color goldLip = Color(0xFFB56A00);
+  static const Color goldBright = Color(0xFFFFE54C);
+  static const Color goldFace = Color(0xFFF5B700);
+  static const Color goldLip = Color(0xFFB4690E);
 
-  static const Color skyPlusTop = Color(0xFF8CD5FF);
-  static const Color skyPlusFace = Color(0xFF3EA0FF);
-  static const Color skyPlusLip = Color(0xFF175BA6);
+  static const Color skyPlusTop = Color(0xFF5E8BF2);
+  static const Color skyPlusFace = Color(0xFF366BE5);
+  static const Color skyPlusLip = Color(0xFF1F47AA);
 
-  static const Color eventPurpleTop = Color(0xFFA28CFF);
-  static const Color eventPurpleBot = Color(0xFF5E3CE8);
+  static const Color eventPurpleTop = Color(0xFF6941E2);
+  static const Color eventPurpleBot = Color(0xFF366BE5);
+  static const Color purpleLip = Color(0xFF3B1FA6);
 
   static const Color newOrangeTop = Color(0xFFFFC14D);
   static const Color newOrangeBot = Color(0xFFF26D16);
@@ -33,11 +35,12 @@ class GamePalette {
   static const Color coralFace = Color(0xFFF43F68);
   static const Color coralLip = Color(0xFF9F1239);
 
-  static const Color greenTop = Color(0xFF6EF28E);
-  static const Color greenFace = Color(0xFF22C55E);
-  static const Color greenLip = Color(0xFF15803D);
+  // Harmonized accents
+  static const Color greenTop = Color(0xFFFFE54C);
+  static const Color greenFace = Color(0xFFF5B700);
+  static const Color greenLip = Color(0xFFB4690E);
 
-  static const Color starGold = Color(0xFFFFD629);
+  static const Color starGold = Color(0xFFFFE54C);
   static const Color starGoldDark = Color(0xFFD97706);
   static const Color starEmpty = Color(0xFF334155);
 }
@@ -69,11 +72,11 @@ class GameStrokeText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseStyle = GoogleFonts.fredoka(
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      letterSpacing: letterSpacing,
-      height: 1.08,
+    final baseStyle = GoogleFonts.jomhuria(
+      fontSize: fontSize * 1.92,
+      fontWeight: FontWeight.w400,
+      letterSpacing: letterSpacing + 0.8,
+      height: 0.84,
     );
     return Stack(
       alignment: Alignment.center,
@@ -224,7 +227,7 @@ class _HudResourcePill extends StatelessWidget {
                         alignment: Alignment.centerRight,
                         child: Text(
                           value,
-                          style: GoogleFonts.fredoka(
+                          style: GoogleFonts.poppins(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
@@ -376,9 +379,9 @@ class _GlossyCoinBadge extends StatelessWidget {
       child: Center(
         child: Text(
           'C',
-          style: GoogleFonts.fredoka(
+          style: GoogleFonts.poppins(
             fontSize: 15,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: const Color(0xFF92400E),
           ),
         ),
@@ -513,7 +516,7 @@ class _GameSideButtonState extends State<GameSideButton> {
                           ),
                           child: Text(
                             widget.badgeText!,
-                            style: GoogleFonts.fredoka(
+                            style: GoogleFonts.poppins(
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -549,7 +552,7 @@ class _GameSideButtonState extends State<GameSideButton> {
                     child: Text(
                       widget.label,
                       maxLines: 1,
-                      style: GoogleFonts.fredoka(
+                      style: GoogleFonts.poppins(
                         fontSize: 9.2,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.4,
@@ -614,7 +617,7 @@ class GameGlossyButton extends StatefulWidget {
   final List<Color> gradientColors;
   final Color lipColor;
   final Color borderColor;
-  final Color textColor;
+  final Color? textColor;
   final double fontSize;
   final EdgeInsetsGeometry padding;
   final double borderRadius;
@@ -625,10 +628,10 @@ class GameGlossyButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.icon,
-    this.gradientColors = const [GamePalette.greenTop, GamePalette.greenFace],
-    this.lipColor = GamePalette.greenLip,
+    this.gradientColors = const [GamePalette.goldBright, GamePalette.goldFace],
+    this.lipColor = GamePalette.goldLip,
     this.borderColor = Colors.white,
-    this.textColor = Colors.white,
+    this.textColor,
     this.fontSize = 15,
     this.padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
     this.borderRadius = 18,
@@ -676,7 +679,7 @@ class GameGlossyButton extends StatefulWidget {
          GamePalette.eventPurpleTop,
          GamePalette.eventPurpleBot,
        ],
-       lipColor = const Color(0xFF391DA3),
+       lipColor = GamePalette.purpleLip,
        borderColor = Colors.white,
        textColor = Colors.white;
 
@@ -705,6 +708,10 @@ class _GameGlossyButtonState extends State<GameGlossyButton> {
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
     final lipY = (_pressed && enabled) ? 1.5 : 4.5;
+    final fgColor = widget.textColor ??
+        (widget.gradientColors.first.computeLuminance() > 0.45
+            ? const Color(0xFF4B2500)
+            : Colors.white);
 
     final body = GestureDetector(
       onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
@@ -758,7 +765,7 @@ class _GameGlossyButtonState extends State<GameGlossyButton> {
               Icon(
                 widget.icon,
                 size: widget.fontSize + 4,
-                color: widget.textColor,
+                color: fgColor,
               ),
               const SizedBox(width: 6),
             ],
@@ -767,11 +774,12 @@ class _GameGlossyButtonState extends State<GameGlossyButton> {
                 widget.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.fredoka(
-                  fontSize: widget.fontSize,
-                  fontWeight: FontWeight.w700,
-                  color: enabled ? widget.textColor : const Color(0xFF475569),
-                  letterSpacing: 0.3,
+                style: GoogleFonts.jomhuria(
+                  fontSize: widget.fontSize * 2.25,
+                  fontWeight: FontWeight.w400,
+                  height: 0.78,
+                  color: enabled ? fgColor : const Color(0xFF475569),
+                  letterSpacing: 1.0,
                 ),
               ),
             ),
@@ -871,7 +879,7 @@ class GameFloatingTag extends StatelessWidget {
       child: Text(
         text,
         maxLines: 1,
-        style: GoogleFonts.fredoka(
+        style: GoogleFonts.poppins(
           fontSize: 8.5,
           fontWeight: FontWeight.w700,
           color: Colors.white,

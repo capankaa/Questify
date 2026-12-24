@@ -556,7 +556,7 @@ class _SkillMapPathState extends State<SkillMapPath>
                       'LEVEL $levelNumber • ${_zoneTagFor(levelNumber)} • $completedCount/$missionCount MISI',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.fredoka(
+                      style: GoogleFonts.poppins(
                         fontSize: 9.0,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.35,
@@ -569,7 +569,7 @@ class _SkillMapPathState extends State<SkillMapPath>
                       arena.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.fredoka(
+                      style: GoogleFonts.poppins(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,

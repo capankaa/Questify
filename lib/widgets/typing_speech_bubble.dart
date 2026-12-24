@@ -113,13 +113,13 @@ class _TypingSpeechBubbleState extends State<TypingSpeechBubble> {
     final isTyping = _visibleCount < fullChars.length;
 
     final style = widget.textStyle ??
-        GoogleFonts.nunito(
+        GoogleFonts.poppins(
           fontSize: widget.tailDirection == BubbleTailDirection.bottom
-              ? 17.5
-              : 14.5,
-          fontWeight: FontWeight.w800,
+              ? 16
+              : 14,
+          fontWeight: FontWeight.w500,
           color: GamePalette.navyDeep,
-          height: 1.32,
+          height: 1.38,
         );
 
     final bubble = CustomPaint(

@@ -53,7 +53,7 @@ class LevelUpDialog extends StatelessWidget {
               ),
               child: Text(
                 'HEBAT! +$xpEarned KOIN 🪙',
-                style: GoogleFonts.fredoka(
+                style: GoogleFonts.poppins(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: const Color(0xFF6B3100),
@@ -98,7 +98,7 @@ class LevelUpDialog extends StatelessWidget {
                   ? 'Selamat! Seluruh 45 misi di 5 level tema adventure telah selesai!'
                   : 'Misi berhasil diselesaikan! Misi berikutnya di peta telah terbuka.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.poppins(
                 fontSize: 13.2,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF475569),

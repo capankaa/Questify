@@ -110,7 +110,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                                 'Leaderboard Arena',
                                 style: GoogleFonts.poppins(
                                   fontSize: 22,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   color: AppColors.textPrimary,
                                 ),
                               ),
@@ -230,7 +230,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                                   '#$userRank dari ${entries.length} Pemain',
                                   style: GoogleFonts.poppins(
                                     fontSize: 17,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w600,
                                     color: AppColors.textPrimary,
                                   ),
                                 ),
@@ -329,7 +329,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                             softWrap: false,
                             style: GoogleFonts.poppins(
                               fontSize: 14,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: rank <= 3
                                   ? const Color(0xFFD97706)
                                   : AppColors.textSecondary,
@@ -397,7 +397,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                           softWrap: false,
                           style: GoogleFonts.poppins(
                             fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: isUser
                                 ? AppColors.indigo
                                 : AppColors.textPrimary,
@@ -459,7 +459,7 @@ class _PodiumCard extends StatelessWidget {
               '#$rank',
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: Colors.white,
               ),
             ),

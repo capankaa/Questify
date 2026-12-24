@@ -32,9 +32,9 @@ class QuestifyPrimaryButton extends StatefulWidget {
     this.icon = Icons.play_arrow_rounded,
     this.iconAfterLabel = false,
     this.isLoading = false,
-  }) : gradientColors = const [Color(0xFF22C55E), Color(0xFF16A34A)],
-       lipColor = const Color(0xFF15803D),
-       textColor = Colors.white;
+  }) : gradientColors = const [Color(0xFFFFE54C), Color(0xFFF5B700)],
+       lipColor = const Color(0xFFB4690E),
+       textColor = const Color(0xFF4B2500);
 
   @override
   State<QuestifyPrimaryButton> createState() => _QuestifyPrimaryButtonState();
@@ -120,10 +120,11 @@ class _QuestifyPrimaryButtonState extends State<QuestifyPrimaryButton> {
                     widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3,
+                    style: GoogleFonts.jomhuria(
+                      fontSize: 36,
+                      fontWeight: FontWeight.w400,
+                      height: 0.78,
+                      letterSpacing: 1.0,
                       color: widget.textColor,
                     ),
                   ),

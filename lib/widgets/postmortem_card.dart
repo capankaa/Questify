@@ -262,7 +262,7 @@ class _SummaryStrip extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: '$label: ',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   TextSpan(text: text),
                 ],

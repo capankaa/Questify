@@ -183,7 +183,7 @@ class _CertificateDialogState extends State<CertificateDialog> {
                           const SizedBox(width: 6),
                           Text(
                             'QUESTIFY ACADEMY',
-                            style: GoogleFonts.fredoka(
+                            style: GoogleFonts.poppins(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.5,
@@ -264,7 +264,7 @@ class _CertificateDialogState extends State<CertificateDialog> {
                       const SizedBox(height: 14),
                       Text(
                         'Diberikan dengan bangga kepada',
-                        style: GoogleFonts.nunito(
+                        style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF78350F),
@@ -274,7 +274,7 @@ class _CertificateDialogState extends State<CertificateDialog> {
                       Text(
                         widget.profile.name,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.fredoka(
+                        style: GoogleFonts.poppins(
                           fontSize: 23,
                           fontWeight: FontWeight.w700,
                           color: GamePalette.navyDeep,
@@ -297,7 +297,7 @@ class _CertificateDialogState extends State<CertificateDialog> {
                         child: Text(
                           '${widget.profile.profession.title.toUpperCase()} • ${widget.badgeTitle.toUpperCase()}',
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.fredoka(
+                          style: GoogleFonts.poppins(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             color: const Color(0xFFFFF59D),
@@ -307,7 +307,7 @@ class _CertificateDialogState extends State<CertificateDialog> {
                       Text(
                         widget.badgeDescription,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.nunito(
+                        style: GoogleFonts.poppins(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF475569),
@@ -345,9 +345,9 @@ class _CertificateDialogState extends State<CertificateDialog> {
                       const SizedBox(height: 10),
                       Text(
                         'ID Verifikasi: $_serialCode',
-                        style: GoogleFonts.nunito(
+                        style: GoogleFonts.poppins(
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: const Color(0xFF92400E),
                         ),
                       ),
@@ -363,7 +363,7 @@ class _CertificateDialogState extends State<CertificateDialog> {
             Row(
               children: [
                 Expanded(
-                  child: GameGlossyButton.blue(
+                  child: GameGlossyButton.purple(
                     label: 'Salin & Share',
                     icon: Icons.share_rounded,
                     onPressed: _copyShareText,
@@ -384,7 +384,7 @@ class _CertificateDialogState extends State<CertificateDialog> {
               onPressed: () => Navigator.of(context).pop(),
               child: Text(
                 'Tutup',
-                style: GoogleFonts.fredoka(
+                style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
@@ -411,7 +411,7 @@ class _CertMiniStat extends StatelessWidget {
       children: [
         Text(
           label,
-          style: GoogleFonts.fredoka(
+          style: GoogleFonts.poppins(
             fontSize: 9,
             fontWeight: FontWeight.w700,
             color: const Color(0xFF92400E),
@@ -419,7 +419,7 @@ class _CertMiniStat extends StatelessWidget {
         ),
         Text(
           value,
-          style: GoogleFonts.fredoka(
+          style: GoogleFonts.poppins(
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
             color: GamePalette.navyDeep,
