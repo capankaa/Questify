@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../data/initial_data.dart';
 import '../models/user_profile.dart';
 import '../services/storage_service.dart';
-import '../theme/app_colors.dart';
+import '../widgets/game_ui.dart';
 import '../widgets/illustrated_character.dart';
 import '../widgets/profession_illustration.dart';
 import '../widgets/typing_speech_bubble.dart';
@@ -29,13 +30,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final StorageService _storage = StorageService();
   final TextEditingController _nameController = TextEditingController();
 
-  // Flow steps matching reference rhythm:
-  // 0 = Intro mascot ("Hai! Aku Elf...")
-  // 1 = 01/04 Pilih Profesi
-  // 2 = 02/04 Level Pengalaman
-  // 3 = 03/04 Target / Frekuensi Belajar
-  // 4 = 04/04 Nama & Karakter Awal
-  // 5 = Outro / Ready summary ("Siap, <Nama>!...")
+  // 0: Intro 1, 1: Intro 2, 2: 01/04 Profesi, 3: 02/04 Level,
+  // 4: 03/04 Target Belajar, 5: 04/04 Nama & Hero, 6: Outro Ready
   int _step = 0;
 
   CareerProfession? _selectedProfession;
@@ -160,11 +156,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Color _accentFor(CareerProfession prof) {
     switch (prof) {
-      case CareerProfession.programmer:
+      case CareerProfession.webDev:
         return const Color(0xFF0284C7);
-      case CareerProfession.cybersecurity:
+      case CareerProfession.mobileDev:
         return const Color(0xFF10B981);
-      case CareerProfession.qaEngineer:
+      case CareerProfession.gameDev:
         return const Color(0xFF7C3AED);
       case CareerProfession.dataAnalyst:
         return const Color(0xFFF59E0B);
@@ -175,11 +171,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Color _lipFor(CareerProfession prof) {
     switch (prof) {
-      case CareerProfession.programmer:
+      case CareerProfession.webDev:
         return const Color(0xFF075985);
-      case CareerProfession.cybersecurity:
+      case CareerProfession.mobileDev:
         return const Color(0xFF047857);
-      case CareerProfession.qaEngineer:
+      case CareerProfession.gameDev:
         return const Color(0xFF5B21B6);
       case CareerProfession.dataAnalyst:
         return const Color(0xFFB45309);
@@ -190,82 +186,171 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final showProgressHeader = _step >= 1 && _step <= _totalQuestions;
+    final questionIndex = (_step - 1).clamp(1, _totalQuestionSteps);
+
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (showProgressHeader) _buildProgressHeader(),
-
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 260),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, animation) {
-                  final slide = Tween<Offset>(
-                    begin: const Offset(0.05, 0),
-                    end: Offset.zero,
-                  ).animate(animation);
-                  return FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(position: slide, child: child),
-                  );
-                },
-                child: _buildCurrentStep(),
-              ),
-            ),
-
-            _buildBottomBar(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProgressHeader() {
-    final progress = _step / _totalQuestions;
-    final stepText = '0$_step/0$_totalQuestions';
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 20, 6),
-      child: Row(
+      body: Stack(
         children: [
-          IconButton(
-            onPressed: _goBack,
-            icon: const Icon(Icons.arrow_back_rounded),
-            color: AppColors.textPrimary,
-            tooltip: 'Kembali',
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/arena_1.jpg',
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) =>
+                  Container(color: const Color(0xFF3B82F6)),
+            ),
           ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(end: progress),
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOutCubic,
-                builder: (context, value, _) {
-                  return LinearProgressIndicator(
-                    value: value,
-                    minHeight: 10,
-                    backgroundColor: AppColors.borderSubtle,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      AppColors.violet,
-                    ),
-                  );
-                },
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFF1E3A8A).withValues(alpha: 0.78),
+                    const Color(0xFF312E81).withValues(alpha: 0.86),
+                  ],
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          Text(
-            stepText,
-            style: AppTheme.spaceGrotesk(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.violet,
+          SafeArea(
+            child: Column(
+              children: [
+                if (_isQuestionStep)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Row(
+                      children: [
+                        _GameBackButton(onTap: _onBack),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Container(
+                            height: 14,
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: GamePalette.navyDeep,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                width: 1.8,
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: GamePalette.navyOutline,
+                                  offset: Offset(0, 2.5),
+                                  blurRadius: 0,
+                                ),
+                              ],
+                            ),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final frac =
+                                    (questionIndex / _totalQuestionSteps).clamp(
+                                      0.0,
+                                      1.0,
+                                    );
+                                return Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 280),
+                                    curve: Curves.easeOutCubic,
+                                    width: constraints.maxWidth * frac,
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          GamePalette.goldBright,
+                                          GamePalette.tealTop,
+                                        ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        GameStrokeText(
+                          '${questionIndex.toString().padLeft(2, '0')}/0$_totalQuestionSteps',
+                          fontSize: 14,
+                          fillColor: GamePalette.goldBright,
+                          strokeColor: GamePalette.navyDeep,
+                          strokeWidth: 3.5,
+                        ),
+                      ],
+                    ),
+                  )
+                else if (_step == 1 || _step == 6)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _GameBackButton(onTap: _onBack),
+                    ),
+                  )
+                else
+                  const SizedBox(height: 18),
+
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, anim) {
+                      return FadeTransition(
+                        opacity: anim,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0.04, 0),
+                            end: Offset.zero,
+                          ).animate(anim),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: _buildCurrentStep(),
+                  ),
+                ),
+
+                Container(
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        const Color(0xFF1E1B4B).withValues(alpha: 0.0),
+                        const Color(0xFF1E1B4B).withValues(alpha: 0.55),
+                      ],
+                    ),
+                  ),
+                  child: _step == 6
+                      ? GameGlossyButton.gold(
+                          label: _isSaving ? 'MENYIAPKAN...' : _buttonLabel,
+                          icon: Icons.rocket_launch_rounded,
+                          fontSize: 16,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                          onPressed: _isSaving ? null : _onNext,
+                        )
+                      : Opacity(
+                          opacity: _canProceed ? 1.0 : 0.48,
+                          child: GameGlossyButton.blue(
+                            label: _buttonLabel,
+                            icon: Icons.arrow_forward_rounded,
+                            fontSize: 15.5,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 14,
+                            ),
+                            onPressed: _canProceed ? _onNext : null,
+                          ),
+                        ),
+                ),
+              ],
             ),
           ),
         ],
@@ -608,7 +693,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       children: [
         _buildPromptHeader(
-          characterId: 1, // Wizard
+          characterId: 1,
           prompt: 'Sejauh mana pengalamanmu di $profTitle?',
         ),
         const SizedBox(height: 18),
@@ -716,7 +801,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       children: [
         _buildPromptHeader(
-          characterId: 6, // Witch
+          characterId: 6,
           prompt: 'Seberapa sering kamu ingin belajar di Questify?',
         ),
         const SizedBox(height: 18),
@@ -850,29 +935,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 Icons.person_rounded,
                 color: GamePalette.skyPlusFace,
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      starterHero.name,
-                      style: AppTheme.spaceGrotesk(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.indigoDark,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    const Text(
-                      'Gratis Ã¢â‚¬Â¢ Bonus awal 50 koin',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.greenText,
-                      ),
-                    ),
-                  ],
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(
+                  color: GamePalette.skyPlusFace,
+                  width: 2.2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(

@@ -25,7 +25,7 @@ class SkillMapPath extends StatefulWidget {
 
   const SkillMapPath({
     super.key,
-    this.profession = CareerProfession.programmer,
+    this.profession = CareerProfession.webDev,
     required this.missions,
     required this.currentLevel,
     required this.characterId,

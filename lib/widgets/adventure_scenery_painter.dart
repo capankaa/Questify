@@ -133,13 +133,13 @@ class AdventureSceneryPainter extends CustomPainter {
     _drawFluffyCloud(canvas, Offset(w * 0.18, h * 0.12), w * 0.18);
     _drawFluffyCloud(canvas, Offset(w * 0.84, h * 0.44), w * 0.15);
 
-    if (profession == CareerProfession.cybersecurity) {
+    if (profession == CareerProfession.mobileDev) {
       _drawWaterRibbon(canvas, w, h, yFrac: 0.60, flip: false);
       _drawPalmTree(canvas, Offset(w * 0.14, h * 0.34), 38);
       _drawPalmTree(canvas, Offset(w * 0.88, h * 0.74), 42);
       _drawUmbrella(canvas, Offset(w * 0.84, h * 0.24), accentPrimary);
       _drawSailboat(canvas, Offset(w * 0.24, h * 0.62));
-    } else if (profession == CareerProfession.programmer) {
+    } else if (profession == CareerProfession.webDev) {
       _drawWaterRibbon(canvas, w, h, yFrac: 0.42, flip: true);
       _drawCottage(canvas, Offset(w * 0.15, h * 0.66), 44);
       _drawRoundTree(canvas, Offset(w * 0.86, h * 0.28), 32);
@@ -168,12 +168,12 @@ class AdventureSceneryPainter extends CustomPainter {
   void _drawLevel2Scenery(Canvas canvas, double w, double h, math.Random rng) {
     _drawFluffyCloud(canvas, Offset(w * 0.80, h * 0.14), w * 0.17);
 
-    if (profession == CareerProfession.programmer) {
+    if (profession == CareerProfession.webDev) {
       _drawWindmill(canvas, Offset(w * 0.17, h * 0.26), 54);
       _drawWindmill(canvas, Offset(w * 0.84, h * 0.68), 48);
       _drawCottage(canvas, Offset(w * 0.82, h * 0.30), 40);
       _drawBalloon(canvas, Offset(w * 0.20, h * 0.78), accentSecondary);
-    } else if (profession == CareerProfession.cybersecurity) {
+    } else if (profession == CareerProfession.mobileDev) {
       _drawWaterRibbon(canvas, w, h, yFrac: 0.32, flip: true);
       _drawWoodenPier(canvas, Offset(w * 0.18, h * 0.36));
       _drawSailboat(canvas, Offset(w * 0.76, h * 0.30));
@@ -213,11 +213,11 @@ class AdventureSceneryPainter extends CustomPainter {
     _drawArchBridge(canvas, Offset(w * 0.28, h * 0.28));
     _drawArchBridge(canvas, Offset(w * 0.72, h * 0.70));
 
-    if (profession == CareerProfession.programmer) {
+    if (profession == CareerProfession.webDev) {
       _drawBalloon(canvas, Offset(w * 0.82, h * 0.16), accentPrimary);
       _drawBalloon(canvas, Offset(w * 0.16, h * 0.54), accentSecondary);
       _drawFluffyCloud(canvas, Offset(w * 0.50, h * 0.48), w * 0.16);
-    } else if (profession == CareerProfession.cybersecurity) {
+    } else if (profession == CareerProfession.mobileDev) {
       _drawSailboat(canvas, Offset(w * 0.72, h * 0.27));
       _drawPalmTree(canvas, Offset(w * 0.14, h * 0.52), 40);
       _drawUmbrella(canvas, Offset(w * 0.86, h * 0.52), accentSecondary);
@@ -243,11 +243,11 @@ class AdventureSceneryPainter extends CustomPainter {
     _drawFluffyCloud(canvas, Offset(w * 0.16, h * 0.18), w * 0.20);
     _drawFluffyCloud(canvas, Offset(w * 0.86, h * 0.62), w * 0.19);
 
-    if (profession == CareerProfession.cybersecurity) {
+    if (profession == CareerProfession.mobileDev) {
       _drawLighthouse(canvas, Offset(w * 0.16, h * 0.34), 66);
       _drawWaterRibbon(canvas, w, h, yFrac: 0.78, flip: false);
       _drawSailboat(canvas, Offset(w * 0.78, h * 0.77));
-    } else if (profession == CareerProfession.programmer) {
+    } else if (profession == CareerProfession.webDev) {
       _drawTowerSpire(canvas, Offset(w * 0.16, h * 0.32), 66);
       _drawTowerSpire(canvas, Offset(w * 0.84, h * 0.58), 60);
       _drawBalloon(canvas, Offset(w * 0.82, h * 0.20), accentSecondary);

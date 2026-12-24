@@ -1,6 +1,7 @@
 import '../models/mission.dart';
 import '../models/postmortem_item.dart';
 import '../models/user_profile.dart';
+import 'mission_expansion.dart';
 import 'professions/cybersecurity_missions.dart';
 import 'professions/data_analyst_missions.dart';
 import 'professions/programmer_missions.dart';
@@ -116,7 +117,6 @@ class InitialData {
       CareerProfession.gameDev => buildCybersecurityMissions(),
       CareerProfession.dataAnalyst => buildDataAnalystMissions(),
       CareerProfession.uiux => buildUiUxMissions(),
-      _ => buildProgrammerMissions(),
     };
     return MissionExpansion.buildFullArena(
       profession: profession,

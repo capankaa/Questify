@@ -99,7 +99,7 @@ class ChallengeData {
           ),
         ];
 
-      case CareerProfession.programmer:
+      case CareerProfession.webDev:
         return const [
           ScenarioChallenge(
             id: 'dev_sc_1',
@@ -197,7 +197,7 @@ class ChallengeData {
           ),
         ];
 
-      case CareerProfession.qaEngineer:
+      case CareerProfession.gameDev:
         return const [
           ScenarioChallenge(
             id: 'sec_sc_1',
@@ -231,7 +231,7 @@ class ChallengeData {
           ),
         ];
 
-      case CareerProfession.cybersecurity:
+      case CareerProfession.mobileDev:
         return const [
           ScenarioChallenge(
             id: 'qa_sc_1',
@@ -264,8 +264,6 @@ class ChallengeData {
             rewardGems: 5,
           ),
         ];
-      default:
-        return const [];
     }
   }
 
@@ -382,7 +380,7 @@ class ChallengeData {
           ),
         ];
 
-      case CareerProfession.programmer:
+      case CareerProfession.webDev:
         return const [
           FindMistakeChallenge(
             id: 'dev_fm_1',
@@ -459,7 +457,7 @@ class ChallengeData {
           ),
         ];
 
-      case CareerProfession.qaEngineer:
+      case CareerProfession.gameDev:
         return const [
           FindMistakeChallenge(
             id: 'sec_fm_1',
@@ -497,7 +495,7 @@ class ChallengeData {
           ),
         ];
 
-      case CareerProfession.cybersecurity:
+      case CareerProfession.mobileDev:
         return const [
           FindMistakeChallenge(
             id: 'qa_fm_1',
@@ -535,8 +533,6 @@ class ChallengeData {
             rewardGems: 4,
           ),
         ];
-      default:
-        return const [];
     }
   }
 }

@@ -113,7 +113,7 @@ class _AuthScreenState extends State<AuthScreen> {
       email: demoEmail,
       password: '123456',
       name: 'Petualang Cilik',
-      profession: CareerProfession.programmer,
+      profession: CareerProfession.webDev,
       characterId: 0,
       coins: 220,
       gems: 30,
