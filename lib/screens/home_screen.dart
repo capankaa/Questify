@@ -5,6 +5,7 @@ import '../data/initial_data.dart';
 import '../models/mission.dart';
 import '../models/user_profile.dart';
 import '../services/storage_service.dart';
+import '../widgets/daily_login_dialog.dart';
 import '../widgets/game_ui.dart';
 import '../widgets/illustrated_character.dart';
 import '../widgets/level_up_dialog.dart';
@@ -72,6 +73,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _missions = missions;
       _isLoading = false;
     });
+    _checkDailyLoginReward();
+  }
+
+  Future<void> _checkDailyLoginReward() async {
+    final state = await _storage.loadDailyLoginState();
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => DailyLoginDialog(
+        currentDay: state.currentDay,
+        canClaimToday: state.canClaimToday,
+        onClaim: () async {
+          final reward = DailyLoginDialog.rewards[state.currentDay - 1];
+          final updatedProfile = _profile.copyWith(
+            coins: _profile.coins + reward,
+          );
+          await _storage.claimDailyLoginReward(state.currentDay);
+          await _storage.saveProfile(updatedProfile);
+          if (!mounted) return;
+          setState(() => _profile = updatedProfile);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Hadiah Login Hari ${state.currentDay} diklaim! +$reward koin.',
+              ),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _openCareerSwitcher() async {
