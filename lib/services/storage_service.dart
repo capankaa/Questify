@@ -191,4 +191,32 @@ class StorageService {
     final encoded = jsonEncode(items.map((p) => p.toJson()).toList());
     await prefs.setString(_postmortemsKey, encoded);
   }
+
+  static const String _dailyLoginDayKey = 'daily_login_day';
+  static const String _dailyLoginLastDateKey = 'daily_login_last_date';
+
+  String _todayKey() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
+  Future<({int currentDay, bool canClaimToday})> loadDailyLoginState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedDay = prefs.getInt(_dailyLoginDayKey) ?? 0;
+    final lastDate = prefs.getString(_dailyLoginLastDateKey);
+    final today = _todayKey();
+
+    if (lastDate == today) {
+      return (currentDay: savedDay.clamp(1, 7), canClaimToday: false);
+    }
+
+    final nextDay = savedDay >= 7 ? 1 : savedDay + 1;
+    return (currentDay: nextDay, canClaimToday: true);
+  }
+
+  Future<void> claimDailyLoginReward(int day) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_dailyLoginDayKey, day.clamp(1, 7));
+    await prefs.setString(_dailyLoginLastDateKey, _todayKey());
+  }
 }
