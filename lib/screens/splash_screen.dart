@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
 import 'auth_screen.dart';
+import 'home_screen.dart';
 
 class _CharacterLayerSpec {
   final String assetPath;
@@ -281,7 +282,9 @@ class _SplashScreenState extends State<SplashScreen>
     final lastProfile = await StorageService().loadProfile();
     if (!mounted) return;
 
-    final Widget destination = AuthScreen(lastProfile: lastProfile);
+    final Widget destination = lastProfile != null
+        ? HomeScreen(initialProfile: lastProfile)
+        : AuthScreen(lastProfile: lastProfile);
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
