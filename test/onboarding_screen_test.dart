@@ -83,6 +83,7 @@ void main() {
             onEditProfile: () {},
             onSwitchCareer: () => careerChanges++,
             onOpenStore: () {},
+            onOpenLeaderboard: () {},
             onOpenChallenges: () => challengeOpens++,
             onOpenRewards: () => rewardOpens++,
             onLogout: () {},

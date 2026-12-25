@@ -22,6 +22,7 @@ class MissionsTab extends StatefulWidget {
   final VoidCallback onEditProfile;
   final VoidCallback onSwitchCareer;
   final VoidCallback onOpenStore;
+  final VoidCallback onOpenLeaderboard;
   final VoidCallback onOpenChallenges;
   final VoidCallback onOpenRewards;
   final VoidCallback onLogout;
@@ -37,6 +38,7 @@ class MissionsTab extends StatefulWidget {
     required this.onEditProfile,
     required this.onSwitchCareer,
     required this.onOpenStore,
+    required this.onOpenLeaderboard,
     required this.onOpenChallenges,
     required this.onOpenRewards,
     required this.onLogout,
@@ -555,6 +557,41 @@ class _MissionsTabState extends State<MissionsTab> {
                     ),
                   ),
                   onTap: _scrollToMyPosition,
+                ),
+                const SizedBox(height: 12),
+                GameSideButton(
+                  size: 48,
+                  label: 'RANK',
+                  semanticLabel: 'Buka papan peringkat',
+                  bgColors: const [
+                    GamePalette.goldBright,
+                    GamePalette.goldFace,
+                  ],
+                  ringColor: const Color(0xFFFFFBEB),
+                  icon: const Icon(
+                    Icons.leaderboard_rounded,
+                    color: Color(0xFF4B2500),
+                    size: 24,
+                  ),
+                  onTap: widget.onOpenLeaderboard,
+                ),
+                const SizedBox(height: 12),
+                GameSideButton(
+                  size: 48,
+                  label: 'SHOP',
+                  semanticLabel: 'Buka toko hero',
+                  shape: GameSideButtonShape.roundedSquare,
+                  bgColors: const [
+                    GamePalette.eventPurpleTop,
+                    GamePalette.eventPurpleBot,
+                  ],
+                  ringColor: const Color(0xFFE9D5FF),
+                  icon: const Icon(
+                    Icons.storefront_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                  onTap: widget.onOpenStore,
                 ),
               ],
             ),

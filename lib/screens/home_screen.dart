@@ -9,6 +9,7 @@ import '../widgets/game_ui.dart';
 import '../widgets/illustrated_character.dart';
 import '../widgets/level_up_dialog.dart';
 import '../widgets/playful_bottom_nav.dart';
+import '../widgets/shop_popup_dialog.dart';
 import 'achievements_tab.dart';
 import 'auth_screen.dart';
 import 'career_select_screen.dart';
@@ -314,6 +315,51 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _openLeaderboardPopup() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return FractionallySizedBox(
+          heightFactor: 0.94,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: LeaderboardTab(
+              profile: _profile,
+              missions: _missions,
+              onClose: () => Navigator.of(sheetCtx).pop(),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _openStorePopup() {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.62),
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return ShopPopupDialog(
+              profile: _profile,
+              onBuyCharacter: (option) async {
+                await _handleBuyCharacter(option);
+                if (context.mounted) setDialogState(() {});
+              },
+              onEquipCharacter: (id) async {
+                await _handleEquipCharacter(id);
+                if (context.mounted) setDialogState(() {});
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _handleResetProgress() async {
     final reset = await _storage.resetMissions(profession: _profile.profession);
     if (!mounted) return;
@@ -384,7 +430,8 @@ class _HomeScreenState extends State<HomeScreen> {
         onCompleteLearningMission: _handleCompleteLearningMission,
         onResetProgress: _handleResetProgress,
         onEditProfile: _openEditProfile,
-        onOpenStore: () => setState(() => _currentIndex = 4),
+        onOpenStore: _openStorePopup,
+        onOpenLeaderboard: _openLeaderboardPopup,
         onSwitchCareer: _openCareerSwitcher,
         onOpenChallenges: () => setState(() => _currentIndex = 1),
         onOpenRewards: () => setState(() => _currentIndex = 2),
@@ -399,23 +446,20 @@ class _HomeScreenState extends State<HomeScreen> {
         profile: _profile,
         missions: _missions,
         onClaimReward: _handleClaimReward,
-        onOpenCharacters: () => setState(() => _currentIndex = 4),
-      ),
-      LeaderboardTab(
-        profile: _profile,
-        missions: _missions,
+        onOpenCharacters: _openStorePopup,
       ),
       ProfileTab(
         profile: _profile,
         missions: _missions,
-        onBuyCharacter: _handleBuyCharacter,
-        onEquipCharacter: _handleEquipCharacter,
+        onOpenStore: _openStorePopup,
         onEditProfile: _openEditProfile,
         onSwitchCareer: _openCareerSwitcher,
         onResetProgress: _handleResetProgress,
         onLogout: _handleLogout,
       ),
     ];
+
+    final safeIndex = _currentIndex.clamp(0, tabs.length - 1);
 
     return Scaffold(
       extendBody: true,
@@ -437,12 +481,12 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         },
         child: KeyedSubtree(
-          key: ValueKey<int>(_currentIndex),
-          child: tabs[_currentIndex],
+          key: ValueKey<int>(safeIndex),
+          child: tabs[safeIndex],
         ),
       ),
       bottomNavigationBar: PlayfulBottomNav(
-        currentIndex: _currentIndex,
+        currentIndex: safeIndex,
         onTap: (idx) => setState(() => _currentIndex = idx),
         items: [
           const PlayfulNavItem(
@@ -466,13 +510,6 @@ class _HomeScreenState extends State<HomeScreen> {
             activeColor: GamePalette.newOrangeTop,
             imageAsset: 'assets/images/nav/nav_achievement.png',
           ),
-          const PlayfulNavItem(
-            icon: Icons.leaderboard_outlined,
-            activeIcon: Icons.leaderboard_rounded,
-            label: 'Rank',
-            activeColor: GamePalette.goldBright,
-            customIcon: _LeaderboardNavIcon(),
-          ),
           PlayfulNavItem(
             icon: Icons.person_outline_rounded,
             activeIcon: Icons.person_rounded,
@@ -484,36 +521,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _LeaderboardNavIcon extends StatelessWidget {
-  const _LeaderboardNavIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const RadialGradient(
-          center: Alignment(-0.3, -0.3),
-          colors: [Color(0xFFFFF59D), GamePalette.goldFace, GamePalette.goldLip],
-        ),
-        border: Border.all(color: Colors.white, width: 2.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            offset: const Offset(0, 3),
-            blurRadius: 4,
-          ),
-        ],
-      ),
-      child: const Icon(
-        Icons.military_tech_rounded,
-        size: 28,
-        color: Color(0xFF6B3100),
       ),
     );
   }
