@@ -5,6 +5,7 @@ import '../data/initial_data.dart';
 import '../models/mission.dart';
 import '../models/user_profile.dart';
 import '../services/storage_service.dart';
+import '../widgets/career_switch_dialog.dart';
 import '../widgets/daily_login_dialog.dart';
 import '../widgets/game_ui.dart';
 import '../widgets/illustrated_character.dart';
@@ -13,7 +14,6 @@ import '../widgets/playful_bottom_nav.dart';
 import '../widgets/shop_popup_dialog.dart';
 import 'achievements_tab.dart';
 import 'auth_screen.dart';
-import 'career_select_screen.dart';
 import 'case_studies_tab.dart';
 import 'leaderboard_tab.dart';
 import 'mission_detail_sheet.dart';
@@ -109,31 +109,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openCareerSwitcher() async {
-    final updated = await Navigator.of(context).push<UserProfile>(
-      PageRouteBuilder<UserProfile>(
-        pageBuilder: (_, _, _) => CareerSelectScreen(
-          profile: _profile,
-          isSwitchingMode: true,
-        ),
-        transitionDuration: const Duration(milliseconds: 300),
-        reverseTransitionDuration: const Duration(milliseconds: 260),
-        transitionsBuilder: (_, animation, _, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.06),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
-          );
-        },
-      ),
+    final updated = await showDialog<UserProfile>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      builder: (_) => CareerSwitchDialog(profile: _profile),
     );
     if (updated == null) return;
 

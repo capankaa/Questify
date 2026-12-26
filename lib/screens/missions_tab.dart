@@ -456,7 +456,7 @@ class _MissionsTabState extends State<MissionsTab> {
                 Opacity(opacity: opacity, child: child),
             child: SingleChildScrollView(
               controller: _scrollController,
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               child: SkillMapPath(
                 key: ValueKey('skillmap_${widget.profile.profession.id}'),
                 profession: widget.profile.profession,
@@ -630,23 +630,6 @@ class _MissionsTabState extends State<MissionsTab> {
                     size: 23,
                   ),
                   onTap: _showTipsDialog,
-                ),
-                const SizedBox(height: 12),
-                GameSideButton(
-                  size: 50,
-                  label: 'KASUS',
-                  semanticLabel: 'Buka kasus dan tantangan',
-                  shape: GameSideButtonShape.roundedSquare,
-                  bgColors: const [Color(0xFF9F7AFF), Color(0xFF5A2BE0)],
-                  badgeText: widget.pendingChallengesCount > 0
-                      ? '${widget.pendingChallengesCount}'
-                      : null,
-                  icon: const Icon(
-                    Icons.psychology_rounded,
-                    color: Colors.white,
-                    size: 25,
-                  ),
-                  onTap: widget.onOpenChallenges,
                 ),
                 const SizedBox(height: 12),
                 GameSideButton(
