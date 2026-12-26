@@ -32,10 +32,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
   final Random _random = Random();
   late List<LeaderboardEntry> _bots;
   Timer? _botTimer;
-  bool _weeklyMode = true;
-  int _multiplierIndex = 3; // x1, x2, x4, x6, x10
-
-  static const _multipliers = ['x1', 'x2', 'x4', 'x6', 'x10'];
+  bool _filterByMyRole = false;
 
   @override
   void initState() {
@@ -67,20 +64,18 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
         .where((m) => m.status == MissionStatus.completed)
         .length;
     final stars = widget.missions.fold<int>(0, (s, m) => s + m.stars);
-    final raw =
-        widget.profile.leaderboardPoints +
+    return widget.profile.leaderboardPoints +
         (completed * 60) +
         (stars * 20) +
         (widget.profile.gems * 5);
-    return _weeklyMode ? raw : (raw * 1.4).round();
   }
 
   List<LeaderboardEntry> _buildRanking() {
-    final list = _bots
-        .map(
-          (b) => _weeklyMode ? b : b.copyWith(points: (b.points * 1.4).round()),
-        )
-        .toList();
+    final list = _filterByMyRole
+        ? _bots
+            .where((b) => b.profession == widget.profile.profession)
+            .toList()
+        : List<LeaderboardEntry>.from(_bots);
     list.add(
       LeaderboardEntry(
         id: 'current_user',
@@ -114,6 +109,46 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
             child: const Text('Mengerti'),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildFilterTabButton({
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          decoration: BoxDecoration(
+            gradient: active
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF7B57F2), Color(0xFF5331C8)],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(13),
+            border: active
+                ? Border.all(color: const Color(0xFFDCD2FF), width: 1.4)
+                : null,
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: active ? Colors.white : Colors.white70,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -216,17 +251,17 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                   ),
                 ),
 
-                // Mode Multiplier / Streak Strip (inspired by x1..x10 Shield Clash bar)
+                // Filter Tab Strip: Semua (Global) vs Role yang sedang dipilih player
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF3B1FA6),
+                      color: const Color(0xFF131D3A),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: const Color(0xFFFFE54C),
-                        width: 2.4,
+                        width: 2.2,
                       ),
                       boxShadow: const [
                         BoxShadow(
@@ -237,53 +272,19 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                       ],
                     ),
                     child: Row(
-                      children: List.generate(_multipliers.length, (i) {
-                        final active = i == _multiplierIndex;
-                        return Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() {
-                              _multiplierIndex = i;
-                              _weeklyMode = i >= 2;
-                            }),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
-                              margin: const EdgeInsets.symmetric(horizontal: 2),
-                              decoration: BoxDecoration(
-                                gradient: active
-                                    ? const LinearGradient(
-                                        colors: [
-                                          Color(0xFFFFEE58),
-                                          Color(0xFFF5B700),
-                                        ],
-                                      )
-                                    : null,
-                                color: active ? null : const Color(0xFFF3E8D2),
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: active
-                                    ? const [
-                                        BoxShadow(
-                                          color: Color(0xFFB4690E),
-                                          offset: Offset(0, 2.5),
-                                          blurRadius: 0,
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: Text(
-                                _multipliers[i],
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: active
-                                      ? const Color(0xFF4B2500)
-                                      : const Color(0xFF5D3A1A),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
+                      children: [
+                        _buildFilterTabButton(
+                          label: 'Semua',
+                          active: !_filterByMyRole,
+                          onTap: () => setState(() => _filterByMyRole = false),
+                        ),
+                        const SizedBox(width: 4),
+                        _buildFilterTabButton(
+                          label: widget.profile.profession.title,
+                          active: _filterByMyRole,
+                          onTap: () => setState(() => _filterByMyRole = true),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -312,7 +313,9 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        _weeklyMode ? 'Musiman • 1h 23j' : 'Semua Waktu',
+                        _filterByMyRole
+                            ? 'Divisi ${widget.profile.profession.badgeLabel} • 1h 23j'
+                            : 'Global • 1h 23j',
                         style: GoogleFonts.poppins(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
@@ -716,7 +719,9 @@ class _RankedRowTile extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  entry.profession.badgeLabel,
+                  entry.profession.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,

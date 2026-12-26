@@ -490,14 +490,14 @@ class _MissionsTabState extends State<MissionsTab> {
             ),
           ),
 
-          // 3. FLOATING LEFT SIDE BUTTONS (MAP, Progress, Quick Challenge)
+          // 3. FLOATING LEFT SIDE BUTTONS (MAP, Profesi, LV, RANK)
           Positioned(
             left: 8,
             top: MediaQuery.of(context).padding.top + 62,
             child: Column(
               children: [
                 GameSideButton(
-                  size: 52,
+                  size: 48,
                   label: 'MAP',
                   semanticLabel: 'Buka peta dunia',
                   bgColors: const [Color(0xFF5EC2FF), Color(0xFF1D62B8)],
@@ -505,7 +505,7 @@ class _MissionsTabState extends State<MissionsTab> {
                   icon: const Icon(
                     Icons.map_rounded,
                     color: GamePalette.navyDeep,
-                    size: 26,
+                    size: 24,
                   ),
                   onTap: _showWorldMapSheet,
                 ),
@@ -543,7 +543,7 @@ class _MissionsTabState extends State<MissionsTab> {
                 ),
                 const SizedBox(height: 12),
                 GameSideButton(
-                  size: 46,
+                  size: 48,
                   label: 'LV.${levelInfo.level}',
                   semanticLabel:
                       'Kembali ke posisi misi, level ${levelInfo.level}',
@@ -575,6 +575,62 @@ class _MissionsTabState extends State<MissionsTab> {
                   ),
                   onTap: widget.onOpenLeaderboard,
                 ),
+              ],
+            ),
+          ),
+
+          // 4. FLOATING RIGHT SIDE BUTTONS (SETELAN, TIPS, REWARD, SHOP)
+          Positioned(
+            right: 8,
+            top: MediaQuery.of(context).padding.top + 62,
+            child: Column(
+              children: [
+                GameSideButton(
+                  size: 48,
+                  label: 'SETELAN',
+                  semanticLabel: 'Buka pengaturan',
+                  shape: GameSideButtonShape.roundedSquare,
+                  bgColors: const [Color(0xFF526685), Color(0xFF1E293B)],
+                  ringColor: const Color(0xFFE2E8F0),
+                  icon: const Icon(
+                    Icons.settings_rounded,
+                    color: Colors.white,
+                    size: 23,
+                  ),
+                  onTap: _showSettingsSheet,
+                ),
+                const SizedBox(height: 12),
+                GameSideButton(
+                  size: 48,
+                  label: 'TIPS',
+                  semanticLabel: 'Buka tips petualangan',
+                  bgColors: const [GamePalette.coralTop, GamePalette.coralFace],
+                  ringColor: const Color(0xFFFFE4E6),
+                  icon: const Icon(
+                    Icons.campaign_rounded,
+                    color: GamePalette.navyDeep,
+                    size: 24,
+                  ),
+                  onTap: _showTipsDialog,
+                ),
+                const SizedBox(height: 12),
+                GameSideButton(
+                  size: 48,
+                  label: 'REWARD',
+                  semanticLabel: 'Buka hadiah',
+                  shape: GameSideButtonShape.roundedSquare,
+                  bgColors: const [Color(0xFFFFB74D), Color(0xFFEA580C)],
+                  badgeText: widget.claimableRewardsCount > 0
+                      ? '${widget.claimableRewardsCount}'
+                      : null,
+                  badgeColor: const Color(0xFF22C55E),
+                  icon: const Icon(
+                    Icons.card_giftcard_rounded,
+                    color: GamePalette.navyDeep,
+                    size: 24,
+                  ),
+                  onTap: widget.onOpenRewards,
+                ),
                 const SizedBox(height: 12),
                 GameSideButton(
                   size: 48,
@@ -592,62 +648,6 @@ class _MissionsTabState extends State<MissionsTab> {
                     size: 24,
                   ),
                   onTap: widget.onOpenStore,
-                ),
-              ],
-            ),
-          ),
-
-          // 4. FLOATING RIGHT SIDE BUTTONS (Settings, Megaphone, EVENT, REWARD)
-          Positioned(
-            right: 8,
-            top: MediaQuery.of(context).padding.top + 62,
-            child: Column(
-              children: [
-                GameSideButton(
-                  size: 44,
-                  label: 'SETELAN',
-                  semanticLabel: 'Buka pengaturan',
-                  shape: GameSideButtonShape.roundedSquare,
-                  bgColors: const [Color(0xFF526685), Color(0xFF1E293B)],
-                  ringColor: const Color(0xFFE2E8F0),
-                  icon: const Icon(
-                    Icons.settings_rounded,
-                    color: Colors.white,
-                    size: 22,
-                  ),
-                  onTap: _showSettingsSheet,
-                ),
-                const SizedBox(height: 10),
-                GameSideButton(
-                  size: 44,
-                  label: 'TIPS',
-                  semanticLabel: 'Buka tips petualangan',
-                  bgColors: const [GamePalette.coralTop, GamePalette.coralFace],
-                  ringColor: const Color(0xFFFFE4E6),
-                  icon: const Icon(
-                    Icons.campaign_rounded,
-                    color: GamePalette.navyDeep,
-                    size: 23,
-                  ),
-                  onTap: _showTipsDialog,
-                ),
-                const SizedBox(height: 12),
-                GameSideButton(
-                  size: 50,
-                  label: 'REWARD',
-                  semanticLabel: 'Buka hadiah',
-                  shape: GameSideButtonShape.roundedSquare,
-                  bgColors: const [Color(0xFFFFB74D), Color(0xFFEA580C)],
-                  badgeText: widget.claimableRewardsCount > 0
-                      ? '${widget.claimableRewardsCount}'
-                      : null,
-                  badgeColor: const Color(0xFF22C55E),
-                  icon: const Icon(
-                    Icons.card_giftcard_rounded,
-                    color: GamePalette.navyDeep,
-                    size: 24,
-                  ),
-                  onTap: widget.onOpenRewards,
                 ),
               ],
             ),
