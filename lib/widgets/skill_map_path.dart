@@ -175,7 +175,9 @@ class _SkillMapPathState extends State<SkillMapPath>
                   height: (lvl == 4
                           ? bandHeights[lvl]! + bandTops[lvl]!
                           : bandHeights[lvl]!) +
-                      (lvl == 0 ? 150.0 : _blendOverlap * 0.90),
+                      (lvl == 0
+                          ? (_blendOverlap * 0.45) + 140.0
+                          : _blendOverlap * 0.90),
                   width: width,
                   fadeTop: lvl != 4,
                   fadeBottom: lvl != 0,

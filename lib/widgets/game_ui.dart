@@ -242,8 +242,6 @@ class _HudResourcePill extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 5),
-                    const _SkyPlusButton(),
                   ],
                 ),
               ),
@@ -253,35 +251,6 @@ class _HudResourcePill extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SkyPlusButton extends StatelessWidget {
-  const _SkyPlusButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 22,
-      height: 22,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [GamePalette.skyPlusTop, GamePalette.skyPlusFace],
-        ),
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: Colors.white, width: 1.4),
-        boxShadow: const [
-          BoxShadow(
-            color: GamePalette.skyPlusLip,
-            offset: Offset(0, 2),
-            blurRadius: 0,
-          ),
-        ],
-      ),
-      child: const Icon(Icons.add_rounded, size: 15, color: Colors.white),
     );
   }
 }
