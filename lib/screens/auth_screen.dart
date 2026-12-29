@@ -6,6 +6,7 @@ import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/game_ui.dart';
 import '../widgets/illustrated_character.dart';
+import '../widgets/questify_page_route.dart';
 import 'onboarding_screen.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -75,11 +76,10 @@ class _AuthScreenState extends State<AuthScreen> {
       }
 
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
+        questifyPageRoute(
           builder: (_) => OnboardingScreen(
-            email: profile.email,
-            password: profile.password,
             initialProfile: profile,
+            showWelcomeOnly: true,
           ),
         ),
       );
@@ -97,7 +97,7 @@ class _AuthScreenState extends State<AuthScreen> {
       }
 
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
+        questifyPageRoute(
           builder: (_) => OnboardingScreen(email: email, password: password),
         ),
       );
@@ -142,11 +142,10 @@ class _AuthScreenState extends State<AuthScreen> {
     if (!mounted) return;
     setState(() => _isLoading = false);
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
+      questifyPageRoute(
         builder: (_) => OnboardingScreen(
-          email: profile.email,
-          password: profile.password,
           initialProfile: profile,
+          showWelcomeOnly: true,
         ),
       ),
     );
