@@ -14,12 +14,14 @@ class OnboardingScreen extends StatefulWidget {
   final String email;
   final String password;
   final UserProfile? initialProfile;
+  final bool showWelcomeOnly;
 
   const OnboardingScreen({
     super.key,
     this.email = '',
     this.password = '',
     this.initialProfile,
+    this.showWelcomeOnly = false,
   });
 
   @override
@@ -53,7 +55,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (existing != null) {
       _nameController.text = existing.name;
       _selectedProfession = existing.profession;
+      _selectedLevel = existing.experienceLevel;
+      _selectedGoal = existing.dailyGoal;
     }
+    if (widget.showWelcomeOnly) _step = 6;
   }
 
   @override
@@ -184,6 +189,203 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  Future<void> _showLockedHeroWarning(CharacterOption hero) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFDF9),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: Colors.white, width: 2.5),
+            boxShadow: const [
+              BoxShadow(
+                color: GamePalette.navyOutline,
+                offset: Offset(0, 7),
+                blurRadius: 0,
+              ),
+              BoxShadow(
+                color: Color(0x55000000),
+                offset: Offset(0, 12),
+                blurRadius: 24,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                height: 8,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [GamePalette.goldBright, GamePalette.newOrangeTop],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: 104,
+                          height: 104,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFFEDE9FE),
+                            border: Border.all(
+                              color: GamePalette.goldBright,
+                              width: 3,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: GamePalette.goldLip,
+                                offset: Offset(0, 4),
+                                blurRadius: 0,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Opacity(
+                          opacity: 0.42,
+                          child: IllustratedCharacter(
+                            characterId: hero.id,
+                            level: 1,
+                            size: 78,
+                          ),
+                        ),
+                        Positioned(
+                          right: 1,
+                          bottom: 1,
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: GamePalette.navyPill,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 2.5,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.lock_rounded,
+                              size: 18,
+                              color: GamePalette.goldBright,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    const GameStrokeText(
+                      'HERO TERKUNCI!',
+                      fontSize: 22,
+                      fillColor: GamePalette.goldBright,
+                      strokeColor: GamePalette.navyDeep,
+                      strokeWidth: 4,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${hero.name} · ${hero.trait}',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: GamePalette.navyDeep,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF3B0),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: GamePalette.goldFace,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.monetization_on_rounded,
+                            color: Color(0xFF9A5700),
+                            size: 21,
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            '${hero.price} KOIN UNTUK MEMBUKA',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF6B3100),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Hero ini belum bisa dipakai. Kumpulkan koin dari misi, lalu buka ${hero.name} di Toko.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF475569),
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    GameGlossyButton.purple(
+                      label: 'PAKAI ELF GRATIS',
+                      icon: Icons.sports_martial_arts_rounded,
+                      fontSize: 13,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 10,
+                      ),
+                      onPressed: () {
+                        setState(
+                          () => _starterCharacterId =
+                              UserProfile.starterCharacterId,
+                        );
+                        Navigator.of(dialogContext).pop();
+                      },
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: Text(
+                        'NANTI DULU',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: GamePalette.navyPill,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final questionIndex = (_step - 1).clamp(1, _totalQuestionSteps);
@@ -288,7 +490,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ],
                         ),
                       )
-                    else if (_step == 1 || _step == 6)
+                    else if ((_step == 1 || _step == 6) &&
+                        !widget.showWelcomeOnly)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                         child: Align(
@@ -413,12 +616,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         final goalText =
             _selectedGoal?.durationLabel ??
             DailyStudyGoal.regular.durationLabel;
+        final message = widget.showWelcomeOnly
+            ? 'Selamat datang, $displayName! Yuk mulai petualanganmu!'
+            : 'Mantap, $displayName! Jalur $profTitle ($levelTitle • $goalText) sudah menantimu!';
         return _buildCenteredMascotStep(
           key: const ValueKey('outro_ready'),
           characterId: _starterCharacterId,
           heading: 'SEMUA SIAP!',
-          message:
-              'Mantap, $displayName! Jalur $profTitle ($levelTitle • $goalText) sudah menantimu!',
+          message: message,
           subtitle: 'Dapatkan koin dari tiap misi untuk membuka semua 9 hero.',
           showSummaryChips: true,
         );
@@ -837,14 +1042,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    goal.durationLabel,
-                    style: GoogleFonts.poppins(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
-                      color: GamePalette.navyDeep,
+                  Expanded(
+                    child: Text(
+                      goal.durationLabel,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
+                        color: GamePalette.navyDeep,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -1029,14 +1239,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 return GestureDetector(
                   onTap: () {
                     if (!isStarter) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            '${option.name} bisa dibuka di Toko dengan ${option.price} koin!',
-                          ),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+                      _showLockedHeroWarning(option);
                     }
                   },
                   child: Container(
