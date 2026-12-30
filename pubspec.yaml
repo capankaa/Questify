@@ -66,6 +66,8 @@ flutter:
     - assets/images/splash/
     - assets/images/heroes/
     - assets/images/nav/
+    - assets/images/misi/
+    - assets/images/quiz/
 
 flutter_launcher_icons:
   android: true

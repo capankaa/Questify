@@ -76,9 +76,12 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
     });
   }
 
-  void _checkAnswer() {
+  Future<void> _checkAnswer() async {
     if (_selectedOption == null || _checked) return;
-    final q = _questions[_stage - 1];
+    final specialQ = (_stage == _questions.length)
+        ? _visualQuestionFor(widget.profession, widget.mission.missionNumber)
+        : null;
+    final q = specialQ ?? _questions[_stage - 1];
     final isRight = _selectedOption == q.correctIndex;
     setState(() {
       _checked = true;
@@ -90,6 +93,102 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
         _streak = 0;
       }
     });
+
+    var closed = false;
+    Future<void>.delayed(const Duration(milliseconds: 1150), () {
+      if (!mounted || closed) return;
+      closed = true;
+      Navigator.of(context, rootNavigator: true).pop();
+    });
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogCtx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 42),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFDF9),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: isRight
+                  ? const Color(0xFF22C55E)
+                  : GamePalette.coralFace,
+              width: 3.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: isRight
+                    ? const Color(0xFF15803D)
+                    : GamePalette.coralLip,
+                offset: const Offset(0, 6),
+                blurRadius: 0,
+              ),
+              const BoxShadow(
+                color: Color(0x55000000),
+                offset: Offset(0, 14),
+                blurRadius: 24,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: isRight
+                        ? const [Color(0xFF4ADE80), Color(0xFF16A34A)]
+                        : const [GamePalette.coralTop, GamePalette.coralFace],
+                  ),
+                  border: Border.all(color: Colors.white, width: 3),
+                ),
+                child: Icon(
+                  isRight ? Icons.check_rounded : Icons.close_rounded,
+                  color: Colors.white,
+                  size: 42,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                isRight ? 'JAWABAN BENAR!' : 'JAWABAN SALAH!',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: isRight
+                      ? const Color(0xFF14532D)
+                      : const Color(0xFF881337),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                isRight
+                    ? 'Mantap! Lanjut ke soal berikutnya...'
+                    : 'Belum tepat, lanjut ke soal berikutnya...',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: const Color(0xFF475569),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    closed = true;
+    if (mounted) {
+      _nextQuestion();
+    }
   }
 
   void _nextQuestion() {
@@ -197,11 +296,11 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                               children: [
                                 Flexible(
                                   child: Text(
-                                    'MISI ${widget.mission.missionNumber} • LV.${widget.mission.level}',
+                                    'MISI ${widget.mission.missionNumber}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.poppins(
-                                      fontSize: 12,
+                                      fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
                                       color: GamePalette.goldBright,
                                     ),
@@ -239,35 +338,65 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                               ],
                             ),
                             const SizedBox(height: 5),
-                            Container(
-                              height: 14,
-                              padding: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(
-                                color: GamePalette.navyDeep,
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 1.6,
-                                ),
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(999),
-                                child: FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
-                                  widthFactor: progress.clamp(0.06, 1.0),
+                            Row(
+                              children: [
+                                Expanded(
                                   child: Container(
+                                    height: 16,
+                                    padding: const EdgeInsets.all(1.4),
                                     decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          GamePalette.tealTop,
-                                          GamePalette.goldBright,
-                                        ],
-                                      ),
+                                      color: const Color(0xFF281759)
+                                          .withValues(alpha: 0.88),
                                       borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 1.6,
+                                      ),
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: FractionallySizedBox(
+                                        alignment: Alignment.centerLeft,
+                                        widthFactor: progress.clamp(0.06, 1.0),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            gradient: const LinearGradient(
+                                              stops: [0.0, 0.48, 1.0],
+                                              colors: [
+                                                Color(0xFF6941E2),
+                                                Color(0xFF366BE5),
+                                                Color(0xFF04D6D3),
+                                              ],
+                                            ),
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  isMaterial
+                                      ? '${_materialIndex + 1}/${_materials.isEmpty ? 1 : _materials.length}'
+                                      : isResult
+                                      ? '${_questions.length}/${_questions.length}'
+                                      : '$_stage/${_questions.length}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                    shadows: const [
+                                      Shadow(
+                                        color: Colors.black54,
+                                        offset: Offset(0, 1.5),
+                                        blurRadius: 2,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -409,11 +538,12 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                     const SizedBox(height: 14),
                     Text(
                       body,
+                      textAlign: TextAlign.justify,
                       style: GoogleFonts.poppins(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
                         color: const Color(0xFF334155),
-                        height: 1.55,
+                        height: 1.6,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -462,7 +592,7 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                 Expanded(
                   flex: 4,
                   child: GameGlossyButton.purple(
-                    label: 'Sebelumnya',
+                    label: 'Kembali',
                     onPressed: () => setState(() => _materialIndex--),
                   ),
                 ),
@@ -472,12 +602,11 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                 flex: 6,
                 child: _materialIndex < total - 1
                     ? GameGlossyButton.gold(
-                        label: 'Kartu Berikutnya',
-                        icon: Icons.arrow_forward_rounded,
+                        label: 'Berikutnya',
                         onPressed: () => setState(() => _materialIndex++),
                       )
                     : GameGlossyButton(
-                        label: 'MULAI 10 SOAL!',
+                        label: 'Mulai (${_questions.length} Soal)',
                         icon: Icons.play_arrow_rounded,
                         fontSize: 16,
                         onPressed: _startQuiz,
@@ -490,9 +619,166 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
     );
   }
 
+  /// Real visual-analysis questions shown ONLY ONCE on higher missions (15–45).
+  /// Early missions (1–14) stay pure text with zero repeated images.
+  QuizQuestion? _visualQuestionFor(CareerProfession p, int missionNumber) {
+    if (p == CareerProfession.gameDev) {
+      switch (missionNumber) {
+        case 15:
+          return const QuizQuestion(
+            question:
+                'Amati gambar di atas! Panah melingkar yang mengitari stopwatch dan gear melambangkan konsep...',
+            options: [
+              'Game Loop (siklus berulang tiap frame)',
+              'Layar splash statis tanpa update',
+              'Backup database ke penyimpanan awan',
+            ],
+            correctIndex: 0,
+            explanation: 'Siklus berulang Input → Update → Render.',
+            imageAsset: 'assets/images/quiz/quiz_game_dev_2.jpg',
+          );
+        case 20:
+          return const QuizQuestion(
+            question:
+                'Amati gambar di atas! Percikan emas saat kubus transparan menyentuh bola menunjukkan proses...',
+            options: [
+              'Collision Detection (tabrakan antar hitbox)',
+              'Kompresi audio latar belakang',
+              'Penggantian bahasa antarmuka',
+            ],
+            correctIndex: 0,
+            explanation: 'Kubus transparan adalah hitbox yang memicu event.',
+            imageAsset: 'assets/images/quiz/quiz_game_dev_3.jpg',
+          );
+        case 25:
+          return const QuizQuestion(
+            question:
+                'Amati gambar di atas! Bola cahaya pada bahu, siku, dan lutut boneka kayu berfungsi sebagai...',
+            options: [
+              'Joint/sendi pada sistem Rigging animasi',
+              'Ikon notifikasi chat pemain',
+              'Penanda lokasi toko di peta dunia',
+            ],
+            correctIndex: 0,
+            explanation: 'Joint menghubungkan tulang skeleton.',
+            imageAsset: 'assets/images/quiz/quiz_game_dev_4.jpg',
+          );
+        case 30:
+          return const QuizQuestion(
+            question:
+                'Amati gambar di atas! Mengapa keempat bola memantulkan cahaya berbeda dari lampu yang sama?',
+            options: [
+              'Setiap bola memakai Material & Shader berbeda',
+              'Ukuran layar pemain sedang diperkecil',
+              'Koneksi internet sedang terputus',
+            ],
+            correctIndex: 0,
+            explanation: 'Material mengatur kilau, transparansi, dan tekstur.',
+            imageAsset: 'assets/images/quiz/quiz_game_dev_5.jpg',
+          );
+        case 35:
+          return const QuizQuestion(
+            question:
+                'Amati gambar di atas! Pada arena platformer ini, bantalan pegas merah-kuning berfungsi untuk...',
+            options: [
+              'Memberi dorongan lompatan lebih tinggi',
+              'Menghapus akun pemain secara permanen',
+              'Menyimpan kata sandi ke server',
+            ],
+            correctIndex: 0,
+            explanation: 'Spring pad memberi boost vertikal saat diinjak.',
+            imageAsset: 'assets/images/quiz/quiz_game_dev.jpg',
+          );
+        case 40:
+          return const QuizQuestion(
+            question:
+                'Amati gambar di atas! Dari 4 kartu item RPG tersebut, item mana yang memulihkan HP?',
+            options: [
+              'Botol ramuan merah (Potion)',
+              'Kunci emas',
+              'Perisai kayu',
+            ],
+            correctIndex: 0,
+            explanation: 'Potion merah adalah item pemulih HP.',
+            imageAsset: 'assets/images/quiz/quiz_game_dev_8.jpg',
+          );
+        case 45:
+          return const QuizQuestion(
+            question:
+                'Amati gambar di atas! Kaca pembesar, serangga mekanik, dan kunci pas menggambarkan tahap...',
+            options: [
+              'Debugging & QA (melacak lalu memperbaiki bug)',
+              'Membuat desain poster promosi',
+              'Mengatur harga koin di toko',
+            ],
+            correctIndex: 0,
+            explanation: 'Simbol klasik proses melacak dan memperbaiki bug.',
+            imageAsset: 'assets/images/quiz/quiz_game_dev_10.jpg',
+          );
+      }
+    }
+    if (missionNumber == 35) {
+      return switch (p) {
+        CareerProfession.webDev => const QuizQuestion(
+          question:
+              'Amati gambar di atas! Panah bercahaya antara laptop, cloud server, dan database menunjukkan alur...',
+          options: [
+            'Client → REST API Server → Database',
+            'Kamera → Galeri → Bluetooth',
+            'Speaker → Mikrofon → Layar',
+          ],
+          correctIndex: 0,
+          explanation: 'Alur komunikasi standar aplikasi web.',
+          imageAsset: 'assets/images/quiz/quiz_web_dev.jpg',
+        ),
+        CareerProfession.mobileDev => const QuizQuestion(
+          question:
+              'Amati gambar di atas! Blok puzzle warna-warni di sekitar smartphone menggambarkan konsep Flutter bahwa...',
+          options: [
+            'Tampilan dibangun dari Widget modular yang disusun',
+            'Aplikasi hanya boleh punya 1 gambar statis',
+            'Layout wajib ditulis langsung di database SQL',
+          ],
+          correctIndex: 0,
+          explanation: 'Everything is a Widget di Flutter.',
+          imageAsset: 'assets/images/quiz/quiz_mobile_dev.jpg',
+        ),
+        CareerProfession.dataAnalyst => const QuizQuestion(
+          question:
+              'Amati gambar di atas! Grafik batang menanjak dan panah naik pada dashboard tersebut paling tepat menunjukkan...',
+          options: [
+            'Tren pertumbuhan performa yang meningkat',
+            'Data seluruhnya kosong / error',
+            'Aplikasi sedang dalam mode offline',
+          ],
+          correctIndex: 0,
+          explanation: 'Bar chart naik + trend arrow berarti pertumbuhan positif.',
+          imageAsset: 'assets/images/quiz/quiz_data_analyst.jpg',
+        ),
+        CareerProfession.uiux => const QuizQuestion(
+          question:
+              'Amati gambar di atas! Kartu wireframe, palet warna bulat, dan tombol emas disusun untuk membantu...',
+          options: [
+            'Menjaga konsistensi visual & hierarki tombol UI',
+            'Mengatur kecepatan CPU perangkat',
+            'Membuat query database SQL',
+          ],
+          correctIndex: 0,
+          explanation: 'Design system menyatukan wireframe, warna, dan tombol.',
+          imageAsset: 'assets/images/quiz/quiz_uiux.jpg',
+        ),
+        CareerProfession.gameDev => null,
+      };
+    }
+    return null;
+  }
+
   Widget _buildQuizView() {
-    final q = _questions[_stage - 1];
-    final isCorrect = _checked && _selectedOption == q.correctIndex;
+    final specialQ = (_stage == _questions.length)
+        ? _visualQuestionFor(widget.profession, widget.mission.missionNumber)
+        : null;
+    final q = specialQ ?? _questions[_stage - 1];
+    final effectiveImage = specialQ?.imageAsset;
 
     return Padding(
       key: ValueKey('quiz_$_stage'),
@@ -531,6 +817,50 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                     padding: const EdgeInsets.all(18),
                     child: Column(
                       children: [
+                        if (effectiveImage != null) ...[
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Stack(
+                              children: [
+                                Image.asset(
+                                  effectiveImage,
+                                  height: 152,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) =>
+                                      const SizedBox.shrink(),
+                                ),
+                                Positioned(
+                                  top: 8,
+                                  left: 8,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xCC0A1426),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: GamePalette.goldBright,
+                                        width: 1.4,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '🔍 AMATI GAMBAR',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: GamePalette.goldBright,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         Text(
                           q.question,
                           textAlign: TextAlign.center,
@@ -554,10 +884,10 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                     Color textColor = GamePalette.navyDeep;
 
                     if (_checked) {
-                      if (isAnswer) {
+                      if (isSelected && isAnswer) {
                         bg = const Color(0xFFDCFCE7);
-                        border = GamePalette.greenFace;
-                        lip = GamePalette.greenLip;
+                        border = const Color(0xFF22C55E);
+                        lip = const Color(0xFF15803D);
                         textColor = const Color(0xFF14532D);
                       } else if (isSelected && !isAnswer) {
                         bg = const Color(0xFFFFE4E6);
@@ -602,8 +932,8 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                                 width: 32,
                                 height: 32,
                                 decoration: BoxDecoration(
-                                  color: _checked && isAnswer
-                                      ? GamePalette.greenFace
+                                  color: _checked && isSelected && isAnswer
+                                      ? const Color(0xFF22C55E)
                                       : _checked && isSelected && !isAnswer
                                       ? GamePalette.coralFace
                                       : isSelected
@@ -645,84 +975,19 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                     );
                   }),
 
-                  // Playful feedback bubble after checking answer
-                  if (_checked) ...[
-                    const SizedBox(height: 6),
-                    GameChunkyCard(
-                      color: isCorrect
-                          ? const Color(0xFFDCFCE7)
-                          : const Color(0xFFFFE4E6),
-                      borderColor: isCorrect
-                          ? GamePalette.greenFace
-                          : GamePalette.coralFace,
-                      lipColor: isCorrect
-                          ? GamePalette.greenLip
-                          : GamePalette.coralLip,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            isCorrect
-                                ? Icons.celebration_rounded
-                                : Icons.info_rounded,
-                            color: isCorrect
-                                ? GamePalette.greenLip
-                                : GamePalette.coralLip,
-                            size: 24,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isCorrect
-                                      ? 'Kerenn! Jawabanmu Benar! 🎉'
-                                      : 'Oops, Hampir Benar!',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: isCorrect
-                                        ? const Color(0xFF14532D)
-                                        : const Color(0xFF881337),
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  q.explanation,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF334155),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
           ),
 
           const SizedBox(height: 10),
-          if (!_checked)
-            GameGlossyButton.gold(
-              label: 'CEK JAWABAN',
-              icon: Icons.check_circle_rounded,
-              onPressed: _selectedOption == null ? null : _checkAnswer,
-            )
-          else
-            GameGlossyButton(
-              label: _stage < _questions.length
-                  ? 'SOAL BERIKUTNYA'
-                  : 'LIHAT SKOR & BINTANG!',
-              icon: Icons.arrow_forward_rounded,
-              onPressed: _nextQuestion,
-            ),
+          GameGlossyButton.gold(
+            label: 'CEK JAWABAN',
+            icon: Icons.check_circle_rounded,
+            onPressed: (_selectedOption == null || _checked)
+                ? null
+                : _checkAnswer,
+          ),
         ],
       ),
     );
@@ -819,12 +1084,26 @@ class _MissionArenaScreenState extends State<MissionArenaScreen> {
                     ),
                   ),
                 )
-              else
+              else ...[
                 GameGlossyButton.gold(
-                  label: 'ULANGI 10 SOAL',
+                  label: 'ULANGI ${_questions.length} SOAL',
                   icon: Icons.refresh_rounded,
                   onPressed: _startQuiz,
                 ),
+                const SizedBox(height: 8),
+                GameGlossyButton.purple(
+                  label: 'KEMBALI KE PETA (-1 ENERGI)',
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: () => Navigator.of(context).pop(
+                    MissionQuizResult(
+                      passed: false,
+                      stars: 0,
+                      correctCount: _correctCount,
+                      totalQuestions: _questions.length,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

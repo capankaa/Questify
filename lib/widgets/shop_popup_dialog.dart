@@ -42,7 +42,6 @@ class _ShopPopupDialogState extends State<ShopPopupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final screenH = MediaQuery.sizeOf(context).height;
     final profile = widget.profile;
     final ownedCount = profile.unlockedCharacterIds.length;
     final totalCount = InitialData.characterOptions.length;
@@ -51,217 +50,196 @@ class _ShopPopupDialogState extends State<ShopPopupDialog> {
     final previewEquipped = profile.characterId == preview.id;
     final previewCanAfford = profile.coins >= preview.price;
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 386,
-          maxHeight: (screenH * 0.84).clamp(490.0, 740.0),
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.topCenter,
-          children: [
-            // Main outer purple-beveled cream stall frame
-            Container(
-              margin: const EdgeInsets.only(top: 30),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF8E7),
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(
-                  color: const Color(0xFF6941E2),
-                  width: 4.5,
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
+      children: [
+        // Main full-height bottom sheet frame matching Leaderboard popup style
+        Container(
+          margin: const EdgeInsets.only(top: 26),
+          decoration: const BoxDecoration(
+            color: Color(0xFFFFF8E7),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+            border: Border(
+              top: BorderSide(color: Color(0xFF6941E2), width: 4.5),
+              left: BorderSide(color: Color(0xFF6941E2), width: 4.5),
+              right: BorderSide(color: Color(0xFF6941E2), width: 4.5),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x66000000),
+                offset: Offset(0, -6),
+                blurRadius: 24,
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+            child: Column(
+              children: [
+                // Gold-trimmed blue & cream striped scalloped awning
+                const _ShopAwning(height: 62),
+
+                // Scrollable contents
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      0,
+                      14,
+                      0,
+                      MediaQuery.paddingOf(context).bottom + 24,
+                    ),
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Live Hero Preview Spotlight Stage
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: _LiveHeroPreviewStage(
+                            option: preview,
+                            isOwned: previewOwned,
+                            isEquipped: previewEquipped,
+                            canAfford: previewCanAfford,
+                            onAction: () async {
+                              if (previewEquipped) return;
+                              if (previewOwned) {
+                                await widget.onEquipCharacter(preview.id);
+                              } else {
+                                await widget.onBuyCharacter(preview);
+                              }
+                            },
+                          ),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // Ribbon: Koleksi Hero (X/9)
+                        _RibbonBanner(
+                          label: 'Koleksi Hero ($ownedCount/$totalCount)',
+                          gradientColors: const [
+                            Color(0xFFFFED59),
+                            Color(0xFFFFC019),
+                          ],
+                          textColor: const Color(0xFF6B3600),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // 3-column Hero Grid (tap selects & previews instantly!)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 3,
+                                  mainAxisSpacing: 12,
+                                  crossAxisSpacing: 9,
+                                  childAspectRatio: 0.68,
+                                ),
+                            itemCount: InitialData.characterOptions.length,
+                            itemBuilder: (context, index) {
+                              final option =
+                                  InitialData.characterOptions[index];
+                              final isOwned = profile.isCharacterUnlocked(
+                                option.id,
+                              );
+                              final isEquipped =
+                                  profile.characterId == option.id;
+                              final isSelected = _previewHeroId == option.id;
+                              return _ShopHeroTile(
+                                option: option,
+                                isOwned: isOwned,
+                                isEquipped: isEquipped,
+                                isSelected: isSelected,
+                                canAfford: profile.coins >= option.price,
+                                onTap: () =>
+                                    setState(() => _previewHeroId = option.id),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
+              ],
+            ),
+          ),
+        ),
+
+        // Gold glossy 3D "TOKO HERO" signboard overlapping top of awning
+        Positioned(
+          top: 0,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 7),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFED59), Color(0xFFFFC019)],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFFFF8D6), width: 2.8),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0xFF995900),
+                  offset: Offset(0, 4.5),
+                  blurRadius: 0,
+                ),
+                BoxShadow(
+                  color: Color(0x44000000),
+                  offset: Offset(0, 8),
+                  blurRadius: 12,
+                ),
+              ],
+            ),
+            child: const GameStrokeText(
+              'TOKO HERO',
+              fontSize: 22,
+              fillColor: Color(0xFFFFFBEB),
+              strokeColor: Color(0xFF78350F),
+              strokeWidth: 4.5,
+              letterSpacing: 1.0,
+            ),
+          ),
+        ),
+
+        // Glossy chunky red close button at top-right corner
+        Positioned(
+          top: 10,
+          right: 10,
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).pop(),
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFFF7A9A), Color(0xFFE11D48)],
+                ),
+                border: Border.all(color: Colors.white, width: 2.6),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0xFF3B1FA6),
-                    offset: Offset(0, 7),
+                    color: Color(0xFF881337),
+                    offset: Offset(0, 3.5),
                     blurRadius: 0,
-                  ),
-                  BoxShadow(
-                    color: Color(0x77000000),
-                    offset: Offset(0, 18),
-                    blurRadius: 30,
                   ),
                 ],
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(25),
-                child: Column(
-                  children: [
-                    // Gold-trimmed blue & cream striped scalloped awning
-                    const _ShopAwning(height: 62),
-
-                    // Scrollable contents
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(0, 12, 0, 20),
-                        physics: const BouncingScrollPhysics(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Live Hero Preview Spotlight Stage
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                              child: _LiveHeroPreviewStage(
-                                option: preview,
-                                isOwned: previewOwned,
-                                isEquipped: previewEquipped,
-                                canAfford: previewCanAfford,
-                                onAction: () async {
-                                  if (previewEquipped) return;
-                                  if (previewOwned) {
-                                    await widget.onEquipCharacter(preview.id);
-                                  } else {
-                                    await widget.onBuyCharacter(preview);
-                                  }
-                                },
-                              ),
-                            ),
-
-                            const SizedBox(height: 16),
-
-                            // Ribbon: Koleksi Hero (X/9)
-                            _RibbonBanner(
-                              label: 'Koleksi Hero ($ownedCount/$totalCount)',
-                              gradientColors: const [
-                                Color(0xFFFFE54C),
-                                Color(0xFFF5B700),
-                              ],
-                              textColor: const Color(0xFF4B2500),
-                            ),
-                            const SizedBox(height: 12),
-
-                            // 3-column Hero Grid (tap selects & previews instantly!)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                              child: GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 3,
-                                      mainAxisSpacing: 12,
-                                      crossAxisSpacing: 9,
-                                      childAspectRatio: 0.68,
-                                    ),
-                                itemCount: InitialData.characterOptions.length,
-                                itemBuilder: (context, index) {
-                                  final option =
-                                      InitialData.characterOptions[index];
-                                  final isOwned = profile.isCharacterUnlocked(
-                                    option.id,
-                                  );
-                                  final isEquipped =
-                                      profile.characterId == option.id;
-                                  final isSelected =
-                                      _previewHeroId == option.id;
-                                  return _ShopHeroTile(
-                                    option: option,
-                                    isOwned: isOwned,
-                                    isEquipped: isEquipped,
-                                    isSelected: isSelected,
-                                    canAfford: profile.coins >= option.price,
-                                    onTap: () => setState(
-                                      () => _previewHeroId = option.id,
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              child: const Icon(
+                Icons.close_rounded,
+                color: Colors.white,
+                size: 24,
               ),
             ),
-
-            // Gold glossy 3D "TOKO HERO" signboard overlapping top of awning
-            Positioned(
-              top: 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFFFFEE58), Color(0xFFF5B700)],
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: const Color(0xFFFFF8D6),
-                    width: 2.8,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0xFFB4690E),
-                      offset: Offset(0, 4.5),
-                      blurRadius: 0,
-                    ),
-                    BoxShadow(
-                      color: Color(0x44000000),
-                      offset: Offset(0, 8),
-                      blurRadius: 12,
-                    ),
-                  ],
-                ),
-                child: const GameStrokeText(
-                  'TOKO HERO',
-                  fontSize: 22,
-                  fillColor: Color(0xFFFFFBEB),
-                  strokeColor: Color(0xFF78350F),
-                  strokeWidth: 4.5,
-                  letterSpacing: 1.0,
-                ),
-              ),
-            ),
-
-            // Glossy chunky red close button at top-right corner
-            Positioned(
-              top: 14,
-              right: -4,
-              child: GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFFFF7A9A), Color(0xFFE11D48)],
-                    ),
-                    border: Border.all(color: Colors.white, width: 2.6),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0xFF881337),
-                        offset: Offset(0, 3.5),
-                        blurRadius: 0,
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.close_rounded,
-                    color: Colors.white,
-                    size: 26,
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -573,88 +551,153 @@ class _ShopHeroTile extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFFFBEB) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected
-                ? const Color(0xFFF5B700)
-                : isEquipped
-                ? const Color(0xFF04D6D3)
-                : const Color(0xFFE5D2A8),
-            width: isSelected ? 2.8 : 1.8,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isSelected
-                  ? const Color(0xFFB4690E)
-                  : const Color(0xFFD9C398),
-              offset: const Offset(0, 3),
-              blurRadius: 0,
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: AnimatedScale(
+        scale: isSelected ? 1.04 : 1.0,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutBack,
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            Column(
-              children: [
-                Text(
-                  option.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF4B2500),
-                  ),
-                ),
-                Text(
-                  option.trait,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 8.3,
-                    color: const Color(0xFF78512A),
-                  ),
-                ),
-              ],
-            ),
-            Opacity(
-              opacity: isOwned ? 1.0 : 0.78,
-              child: IllustratedCharacter(
-                characterId: option.id,
-                size: 52,
-              ),
-            ),
             Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.fromLTRB(6, 7, 6, 7),
               decoration: BoxDecoration(
-                gradient: LinearGradient(colors: pillColors),
-                borderRadius: BorderRadius.circular(999),
+                gradient: isSelected
+                    ? const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFFFF1F2), Color(0xFFFFE4E6)],
+                      )
+                    : null,
+                color: isSelected ? null : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isSelected
+                      ? const Color(0xFFF43F5E)
+                      : isEquipped
+                      ? const Color(0xFF04D6D3)
+                      : const Color(0xFFE5D2A8),
+                  width: isSelected ? 3.0 : 1.8,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: pillLip,
-                    offset: const Offset(0, 2.5),
+                    color: isSelected
+                        ? const Color(0xFFBE123C)
+                        : const Color(0xFFD9C398),
+                    offset: const Offset(0, 3),
                     blurRadius: 0,
+                  ),
+                  if (isSelected)
+                    BoxShadow(
+                      color: const Color(0xFFF43F5E).withValues(alpha: 0.35),
+                      blurRadius: 12,
+                      spreadRadius: 1,
+                    ),
+                ],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    children: [
+                      Text(
+                        option.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected
+                              ? const Color(0xFF881337)
+                              : const Color(0xFF4B2500),
+                        ),
+                      ),
+                      Text(
+                        option.trait,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 8.3,
+                          color: isSelected
+                              ? const Color(0xFF9F1239)
+                              : const Color(0xFF78512A),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Opacity(
+                    opacity: isOwned ? 1.0 : 0.78,
+                    child: IllustratedCharacter(
+                      characterId: option.id,
+                      size: 52,
+                    ),
+                  ),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: pillColors),
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: [
+                        BoxShadow(
+                          color: pillLip,
+                          offset: const Offset(0, 2.5),
+                          blurRadius: 0,
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      pillText,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 8.8,
+                        fontWeight: FontWeight.w700,
+                        color: textColor,
+                      ),
+                    ),
                   ),
                 ],
               ),
-              child: Text(
-                pillText,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  fontSize: 8.8,
-                  fontWeight: FontWeight.w700,
-                  color: textColor,
+            ),
+
+            // Corner ribbon badge on selected/equipped hero matching reference
+            if (isSelected || isEquipped)
+              Positioned(
+                top: -5,
+                right: -4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: isEquipped
+                          ? const [Color(0xFF04D6D3), Color(0xFF04B8B5)]
+                          : const [Color(0xFFFB7185), Color(0xFFE11D48)],
+                    ),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: Colors.white, width: 1.5),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x44000000),
+                        offset: Offset(0, 2),
+                        blurRadius: 3,
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    isEquipped ? 'AKTIF' : 'PILIH',
+                    style: GoogleFonts.poppins(
+                      fontSize: 7.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      height: 1.0,
+                    ),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

@@ -95,12 +95,11 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFF4F46E5),
-              Color(0xFF6366F1),
-              Color(0xFFE0F2FE),
-              Color(0xFFF0F9FF),
+              Color(0xFF6941E2),
+              Color(0xFF366BE5),
+              Color(0xFF04D6D3),
             ],
-            stops: [0.0, 0.22, 0.45, 1.0],
+            stops: [0.0, 0.48, 1.0],
           ),
         ),
         child: SafeArea(
@@ -119,9 +118,9 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
                   children: [
                     // Hero Banner
                     GameChunkyCard(
-                      color: const Color(0xFF1E2B58),
-                      borderColor: GamePalette.goldBright,
-                      lipColor: GamePalette.navyOutline,
+                      color: const Color(0xFF34305E),
+                      borderColor: const Color(0xFFFFED59),
+                      lipColor: const Color(0xFF0A1426),
                       borderWidth: 2.8,
                       child: Row(
                         children: [
@@ -137,8 +136,8 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
                                 const GameStrokeText(
                                   'ARENA CHALLENGE!',
                                   fontSize: 18,
-                                  fillColor: GamePalette.goldBright,
-                                  strokeColor: GamePalette.navyOutline,
+                                  fillColor: Color(0xFFFFED59),
+                                  strokeColor: Color(0xFF0A1426),
                                   textAlign: TextAlign.left,
                                 ),
                                 const SizedBox(height: 3),
@@ -147,7 +146,7 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
                                   style: GoogleFonts.poppins(
                                     fontSize: 12.2,
                                     fontWeight: FontWeight.w700,
-                                    color: Colors.white.withValues(alpha: 0.9),
+                                    color: Colors.white.withValues(alpha: 0.92),
                                   ),
                                 ),
                               ],
@@ -162,12 +161,19 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
                     Container(
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: GamePalette.navyDeep.withValues(alpha: 0.85),
+                        color: const Color(0xFF34305E),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: GamePalette.navyRim,
+                          color: Colors.white.withValues(alpha: 0.85),
                           width: 2,
                         ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0xFF0A1426),
+                            offset: Offset(0, 4),
+                            blurRadius: 0,
+                          ),
+                        ],
                       ),
                       child: Row(
                         children: [
@@ -177,9 +183,10 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
                               label: 'Skenario (Essay)',
                               icon: Icons.edit_note_rounded,
                               activeColors: const [
-                                GamePalette.eventPurpleTop,
-                                GamePalette.eventPurpleBot,
+                                Color(0xFF6941E2),
+                                Color(0xFF366BE5),
                               ],
+                              activeForeground: Colors.white,
                               onTap: () => setState(
                                 () => _mode = ChallengeType.scenario,
                               ),
@@ -192,9 +199,10 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
                               label: 'Temukan Salah',
                               icon: Icons.search_rounded,
                               activeColors: const [
-                                GamePalette.newOrangeTop,
-                                GamePalette.newOrangeBot,
+                                Color(0xFFFFED59),
+                                Color(0xFFFFC019),
                               ],
+                              activeForeground: const Color(0xFF6B3600),
                               onTap: () => setState(
                                 () => _mode = ChallengeType.findMistake,
                               ),
@@ -212,7 +220,7 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
                             sc.requiredCompletedMissions;
                         final done = widget.profile.isChallengeCompleted(sc.id);
                         return _ChallengeCard(
-                          badgeText: 'SKENARIO • LV.${sc.requiredLevel}',
+                          badgeText: 'SKENARIO • ${sc.topicTag.toUpperCase()}',
                           topicTag: sc.topicTag,
                           title: sc.title,
                           subtitle: sc.scenario,
@@ -222,8 +230,8 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
                           isDone: done,
                           lockHint:
                               'Selesaikan ${sc.requiredCompletedMissions} misi dulu',
-                          accentTop: GamePalette.eventPurpleTop,
-                          accentBot: GamePalette.eventPurpleBot,
+                          accentTop: const Color(0xFF6941E2),
+                          accentBot: const Color(0xFF366BE5),
                           icon: Icons.psychology_rounded,
                           onTap: locked ? null : () => _openScenarioModal(sc),
                         );
@@ -235,7 +243,7 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
                             fm.requiredCompletedMissions;
                         final done = widget.profile.isChallengeCompleted(fm.id);
                         return _ChallengeCard(
-                          badgeText: 'DETEKTIF • LV.${fm.requiredLevel}',
+                          badgeText: 'DETEKTIF • ${fm.topicTag.toUpperCase()}',
                           topicTag: fm.topicTag,
                           title: fm.title,
                           subtitle: fm.contextHint,
@@ -245,8 +253,8 @@ class _CaseStudiesTabState extends State<CaseStudiesTab> {
                           isDone: done,
                           lockHint:
                               'Selesaikan ${fm.requiredCompletedMissions} misi dulu',
-                          accentTop: GamePalette.newOrangeTop,
-                          accentBot: GamePalette.newOrangeBot,
+                          accentTop: const Color(0xFFFFC019),
+                          accentBot: const Color(0xFF995900),
                           icon: Icons.bug_report_rounded,
                           onTap: locked
                               ? null
@@ -269,6 +277,7 @@ class _ModeTabButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final List<Color> activeColors;
+  final Color activeForeground;
   final VoidCallback onTap;
 
   const _ModeTabButton({
@@ -276,6 +285,7 @@ class _ModeTabButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.activeColors,
+    this.activeForeground = Colors.white,
     required this.onTap,
   });
 
@@ -294,7 +304,11 @@ class _ModeTabButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 18, color: active ? Colors.white : Colors.white60),
+            Icon(
+              icon,
+              size: 18,
+              color: active ? activeForeground : Colors.white60,
+            ),
             const SizedBox(width: 5),
             Flexible(
               child: Text(
@@ -304,7 +318,7 @@ class _ModeTabButton extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: active ? Colors.white : Colors.white70,
+                  color: active ? activeForeground : Colors.white70,
                 ),
               ),
             ),
@@ -351,16 +365,16 @@ class _ChallengeCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: GameChunkyCard(
-        color: isLocked ? const Color(0xFFF1F5F9) : Colors.white,
+        color: isLocked ? const Color(0xFFEFEFEF) : Colors.white,
         borderColor: isDone
-            ? GamePalette.greenFace
+            ? const Color(0xFF309539)
             : isLocked
             ? const Color(0xFFCBD5E1)
             : accentTop,
         lipColor: isDone
-            ? GamePalette.greenLip
+            ? const Color(0xFF1E6A25)
             : isLocked
-            ? const Color(0xFF94A3B8)
+            ? const Color(0xFF7D7D7D)
             : accentBot,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,12 +424,12 @@ class _ChallengeCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isDone
                         ? const Color(0xFFDCFCE7)
-                        : const Color(0xFFFFF8DC),
+                        : const Color(0xFFFFFBEB),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                       color: isDone
-                          ? GamePalette.greenFace
-                          : GamePalette.goldFace,
+                          ? const Color(0xFF309539)
+                          : const Color(0xFFFFC019),
                     ),
                   ),
                   child: Text(
@@ -424,8 +438,8 @@ class _ChallengeCard extends StatelessWidget {
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: isDone
-                          ? GamePalette.greenLip
-                          : const Color(0xFF92400E),
+                          ? const Color(0xFF309539)
+                          : const Color(0xFF995900),
                     ),
                   ),
                 ),
@@ -486,9 +500,12 @@ class _ChallengeCard extends StatelessWidget {
                 label: isDone ? 'MAINKAN LAGI' : 'MULAI TANTANGAN!',
                 icon: isDone ? Icons.refresh_rounded : Icons.play_arrow_rounded,
                 gradientColors: isDone
-                    ? const [GamePalette.skyPlusTop, GamePalette.skyPlusFace]
-                    : [accentTop, accentBot],
-                lipColor: isDone ? GamePalette.skyPlusLip : accentBot,
+                    ? const [Color(0xFF04D6D3), Color(0xFF366BE5)]
+                    : const [Color(0xFFFFED59), Color(0xFFFFC019)],
+                lipColor: isDone
+                    ? const Color(0xFF0A1426)
+                    : const Color(0xFF995900),
+                textColor: isDone ? Colors.white : const Color(0xFF6B3600),
                 onPressed: onTap,
               ),
           ],
@@ -559,10 +576,10 @@ class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
     return Container(
       padding: EdgeInsets.fromLTRB(18, 12, 18, 22 + bottomInset),
       decoration: const BoxDecoration(
-        color: Color(0xFFF5F3FF),
+        color: Color(0xFF34305E),
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(
-          top: BorderSide(color: GamePalette.eventPurpleTop, width: 3),
+          top: BorderSide(color: Color(0xFF04D6D3), width: 3),
         ),
       ),
       child: SafeArea(
@@ -596,7 +613,7 @@ class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
                       style: GoogleFonts.poppins(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: GamePalette.navyDeep,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -605,8 +622,8 @@ class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
               const SizedBox(height: 10),
               GameChunkyCard(
                 color: Colors.white,
-                borderColor: GamePalette.eventPurpleTop,
-                lipColor: GamePalette.eventPurpleBot,
+                borderColor: const Color(0xFF6941E2),
+                lipColor: const Color(0xFF3B1FA6),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -614,7 +631,8 @@ class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
                       'SKENARIO:',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: GamePalette.eventPurpleBot,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF6941E2),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -651,14 +669,14 @@ class _ScenarioPlaySheetState extends State<_ScenarioPlaySheet> {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
                     borderSide: const BorderSide(
-                      color: GamePalette.eventPurpleTop,
+                      color: Color(0xFF04D6D3),
                       width: 2,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
                     borderSide: const BorderSide(
-                      color: GamePalette.eventPurpleTop,
+                      color: Color(0xFF04D6D3),
                       width: 2,
                     ),
                   ),
@@ -758,10 +776,10 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
       decoration: const BoxDecoration(
-        color: Color(0xFFFFFBEB),
+        color: Color(0xFF34305E),
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(
-          top: BorderSide(color: GamePalette.newOrangeTop, width: 3),
+          top: BorderSide(color: Color(0xFFFFED59), width: 3),
         ),
       ),
       child: SafeArea(
@@ -798,7 +816,7 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
                           style: GoogleFonts.poppins(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: GamePalette.navyDeep,
+                            color: Colors.white,
                           ),
                         ),
                         Text(
@@ -806,7 +824,7 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
                           style: GoogleFonts.poppins(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF92400E),
+                            color: const Color(0xFFFFED59),
                           ),
                         ),
                       ],
@@ -821,23 +839,23 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
                 final isTarget = i == widget.item.mistakeIndex;
 
                 Color bg = Colors.white;
-                Color border = const Color(0xFFFCD34D);
-                Color lip = const Color(0xFFD97706);
+                Color border = const Color(0xFFFFED59);
+                Color lip = const Color(0xFF995900);
 
                 if (_checked) {
                   if (isTarget) {
                     bg = const Color(0xFFDCFCE7);
-                    border = GamePalette.greenFace;
-                    lip = GamePalette.greenLip;
+                    border = const Color(0xFF309539);
+                    lip = const Color(0xFF1E6A25);
                   } else if (isPicked) {
                     bg = const Color(0xFFFFE4E6);
                     border = GamePalette.coralFace;
                     lip = GamePalette.coralLip;
                   }
                 } else if (isPicked) {
-                  bg = const Color(0xFFFFEDD5);
-                  border = GamePalette.newOrangeBot;
-                  lip = const Color(0xFF9A3412);
+                  bg = const Color(0xFFFFFBEB);
+                  border = const Color(0xFFFFC019);
+                  lip = const Color(0xFF995900);
                 }
 
                 return Padding(
@@ -947,14 +965,20 @@ class _FindMistakePlaySheetState extends State<_FindMistakePlaySheet> {
               ],
               const SizedBox(height: 14),
               if (!_checked)
-                GameGlossyButton.gold(
+                GameGlossyButton(
                   label: 'CEK KESALAHAN!',
                   icon: Icons.search_rounded,
+                  gradientColors: const [Color(0xFFFFED59), Color(0xFFFFC019)],
+                  lipColor: const Color(0xFF995900),
+                  textColor: const Color(0xFF6B3600),
                   onPressed: _picked == null ? null : _check,
                 )
               else
                 GameGlossyButton(
                   label: isCorrect ? 'TUTUP & AMBIL HADIAH' : 'COBA LAGI',
+                  gradientColors: const [Color(0xFFFFED59), Color(0xFFFFC019)],
+                  lipColor: const Color(0xFF995900),
+                  textColor: const Color(0xFF6B3600),
                   onPressed: () {
                     if (isCorrect) {
                       Navigator.of(context).pop();

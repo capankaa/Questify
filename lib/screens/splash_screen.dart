@@ -727,15 +727,16 @@ class _SplashScreenState extends State<SplashScreen>
                                           return Text(
                                             'LOADING... $pct%',
                                             textAlign: TextAlign.center,
-                                            style: GoogleFonts.poppins(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: 1.0,
+                                            style: GoogleFonts.jomhuria(
+                                              fontSize: 34,
+                                              fontWeight: FontWeight.w400,
+                                              height: 0.9,
+                                              letterSpacing: 1.4,
                                               color: Colors.white,
                                               shadows: [
                                                 Shadow(
                                                   color: Colors.black
-                                                      .withValues(alpha: 0.28),
+                                                      .withValues(alpha: 0.35),
                                                   offset: const Offset(0, 2),
                                                   blurRadius: 4,
                                                 ),
@@ -886,30 +887,27 @@ class _QuestifyPlayButtonState extends State<_QuestifyPlayButton> {
             transform: Matrix4.translationValues(0, _pressed ? 4 : 0, 0),
             padding: const EdgeInsets.symmetric(horizontal: 42, vertical: 14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(36),
+              borderRadius: BorderRadius.circular(999),
               border: Border.all(color: Colors.white, width: 3.5),
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Color(0xFFFFF566),
-                  Color(0xFFFCD21D),
-                  Color(0xFFF59E0B),
+                  Color(0xFFFFED59),
+                  Color(0xFFFFC019),
                 ],
               ),
               boxShadow: [
-                // 3D arcade lip matching Questify logo crimson/brown outline
+                // Exact #995900 warm caramel-brown lip from onboarding 6
                 BoxShadow(
-                  color: const Color(0xFF9F1239),
+                  color: const Color(0xFF995900),
                   offset: Offset(0, _pressed ? 2 : 6),
                   blurRadius: 0,
                 ),
-                // Outer soft glow
                 BoxShadow(
-                  color: const Color(0xFFFDE047).withValues(alpha: 0.48),
-                  blurRadius: _pressed ? 10 : 20,
-                  spreadRadius: _pressed ? 0 : 2,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withValues(alpha: 0.22),
+                  blurRadius: _pressed ? 6 : 12,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
@@ -918,30 +916,34 @@ class _QuestifyPlayButtonState extends State<_QuestifyPlayButton> {
               children: [
                 if (widget.isLoading)
                   const SizedBox(
-                    width: 20,
-                    height: 20,
+                    width: 24,
+                    height: 24,
                     child: CircularProgressIndicator(
                       strokeWidth: 3,
-                      color: Color(0xFF881337),
+                      color: Color(0xFF6B3600),
                     ),
                   )
-                else
+                else ...[
+                  Transform.translate(
+                    offset: const Offset(0, -5),
+                    child: const Icon(
+                      Icons.play_arrow_rounded,
+                      size: 32,
+                      color: Color(0xFF6B3600),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   Text(
                     'PLAY',
-                  style: GoogleFonts.poppins(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 2.0,
-                    color: const Color(0xFF881337),
-                    shadows: [
-                      Shadow(
-                        color: Colors.white.withValues(alpha: 0.7),
-                        offset: const Offset(0, 1.5),
-                        blurRadius: 0,
-                      ),
-                    ],
+                    style: GoogleFonts.jomhuria(
+                      fontSize: 44,
+                      fontWeight: FontWeight.w400,
+                      height: 0.78,
+                      letterSpacing: 1.5,
+                      color: const Color(0xFF6B3600),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -964,15 +966,16 @@ class _QuestifyProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const double trackHeight = 20;
-    const double borderWidth = 2.5;
-    const double innerHeight = trackHeight - borderWidth * 2;
-    final double innerMaxWidth = width - borderWidth * 2;
+    const double trackHeight = 18;
+    const double borderWidth = 1.6;
+    const double innerPad = 1.4;
+    const double innerHeight = trackHeight - (borderWidth + innerPad) * 2;
+    final double innerMaxWidth = width - (borderWidth + innerPad) * 2;
     final double fillWidth = (innerMaxWidth * progress).clamp(
       innerHeight,
       innerMaxWidth,
     );
-    final double starCenterX = borderWidth + fillWidth - 4;
+    final double starCenterX = borderWidth + innerPad + fillWidth - 2;
     final double starScale =
         0.90 + 0.22 * math.sin(sparklePhase * 4 * math.pi).abs();
 
@@ -982,14 +985,15 @@ class _QuestifyProgressBar extends StatelessWidget {
         Container(
           width: width,
           height: trackHeight,
+          padding: const EdgeInsets.all(innerPad),
           decoration: BoxDecoration(
-            color: const Color(0xFF155A38),
+            color: const Color(0xFF281759).withValues(alpha: 0.88),
             borderRadius: BorderRadius.circular(trackHeight / 2),
             border: Border.all(color: Colors.white, width: borderWidth),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.24),
-                blurRadius: 6,
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 4,
                 offset: const Offset(0, 2),
               ),
             ],
@@ -1000,40 +1004,28 @@ class _QuestifyProgressBar extends StatelessWidget {
             child: SizedBox(
               width: fillWidth,
               height: innerHeight,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0xFFFFF566),
-                          Color(0xFFFCD21D),
-                          Color(0xFFEBA800),
-                        ],
-                      ),
-                    ),
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    stops: [0.0, 0.48, 1.0],
+                    colors: [
+                      Color(0xFF6941E2),
+                      Color(0xFF366BE5),
+                      Color(0xFF04D6D3),
+                    ],
                   ),
-                  // Subtle glossy top highlight stripe
-                  Align(
-                    alignment: Alignment.topCenter,
-                    child: Container(
-                      height: innerHeight * 0.36,
-                      color: Colors.white.withValues(alpha: 0.35),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
         ),
         Positioned(
-          left: starCenterX - 12,
-          top: -2,
-          width: 24,
-          height: 24,
+          left: starCenterX - 9,
+          top: 0,
+          width: 18,
+          height: 18,
           child: IgnorePointer(
             child: Transform.scale(
               scale: starScale,

@@ -1,4 +1,7 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../data/initial_data.dart';
@@ -52,7 +55,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final existing = widget.initialProfile;
     _starterCharacterId =
         existing?.characterId ?? UserProfile.starterCharacterId;
-    if (existing != null) {
+    if (existing != null && widget.showWelcomeOnly) {
       _nameController.text = existing.name;
       _selectedProfession = existing.profession;
       _selectedLevel = existing.experienceLevel;
@@ -93,7 +96,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     switch (_step) {
       case 0:
       case 1:
-        return 'LANJUT';
+        return 'LANJUTKAN';
       case 4:
         return 'AKU KOMITMEN!';
       case 5:
@@ -101,7 +104,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       case 6:
         return 'AYO MULAI!';
       default:
-        return 'LANJUT';
+        return 'LANJUTKAN';
     }
   }
 
@@ -135,6 +138,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             profession: _selectedProfession ?? existing.profession,
             experienceLevel: _selectedLevel ?? existing.experienceLevel,
             dailyGoal: _selectedGoal ?? existing.dailyGoal,
+            characterId: _starterCharacterId,
           )
         : UserProfile(
             email: widget.email,
@@ -417,6 +421,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
           ),
+          // Softly blurred twinkling stars spread top-to-bottom at subtle opacity
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.55,
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 1.8, sigmaY: 1.8),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      SvgPicture.asset(
+                        'assets/images/splash/onboarding_stars.svg',
+                        fit: BoxFit.cover,
+                      ),
+                      Transform(
+                        alignment: Alignment.center,
+                        transform: Matrix4.diagonal3Values(-1.0, -1.0, 1.0),
+                        child: SvgPicture.asset(
+                          'assets/images/splash/onboarding_stars.svg',
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           SafeArea(
             bottom: false,
             child: Stack(
@@ -432,20 +464,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Container(
-                                height: 14,
-                                padding: const EdgeInsets.all(2),
+                                height: 18,
+                                padding: const EdgeInsets.all(1.4),
                                 decoration: BoxDecoration(
-                                  color: GamePalette.navyDeep,
+                                  color: const Color(0xFF281759)
+                                      .withValues(alpha: 0.88),
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.85),
-                                    width: 1.8,
+                                    color: Colors.white,
+                                    width: 1.6,
                                   ),
-                                  boxShadow: const [
+                                  boxShadow: [
                                     BoxShadow(
-                                      color: GamePalette.navyOutline,
-                                      offset: Offset(0, 2.5),
-                                      blurRadius: 0,
+                                      color:
+                                          Colors.black.withValues(alpha: 0.25),
+                                      offset: const Offset(0, 2),
+                                      blurRadius: 4,
                                     ),
                                   ],
                                 ),
@@ -464,9 +498,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         width: constraints.maxWidth * frac,
                                         decoration: BoxDecoration(
                                           gradient: const LinearGradient(
+                                            begin: Alignment.centerLeft,
+                                            end: Alignment.centerRight,
+                                            stops: [0.0, 0.48, 1.0],
                                             colors: [
-                                              GamePalette.goldBright,
-                                              GamePalette.tealTop,
+                                              Color(0xFF6941E2),
+                                              Color(0xFF366BE5),
+                                              Color(0xFF04D6D3),
                                             ],
                                           ),
                                           borderRadius: BorderRadius.circular(
@@ -647,13 +685,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            GameStrokeText(
+            Text(
               heading,
-              fontSize: 25,
-              fillColor: GamePalette.goldBright,
-              strokeColor: GamePalette.navyDeep,
-              strokeWidth: 5,
               textAlign: TextAlign.center,
+              style: GoogleFonts.jomhuria(
+                fontSize: 64,
+                fontWeight: FontWeight.w400,
+                height: 0.85,
+                letterSpacing: 1.8,
+                color: GamePalette.goldBright,
+                shadows: const [
+                  Shadow(
+                    color: Color(0x66441A02),
+                    offset: Offset(0, 3),
+                    blurRadius: 8,
+                  ),
+                  Shadow(
+                    color: Color(0x45FFE54C),
+                    offset: Offset(0, 0),
+                    blurRadius: 16,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 18),
             TypingSpeechBubble(
@@ -690,19 +743,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 size: 128,
               ),
             ),
-            const SizedBox(height: 20),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                fontWeight: FontWeight.w400,
-                color: Colors.white.withValues(alpha: 0.92),
-                height: 1.45,
-              ),
-            ),
             if (showSummaryChips) ...[
-              const SizedBox(height: 18),
+              const SizedBox(height: 22),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -1034,8 +1076,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           final isSelected = goal == _selectedGoal;
           return _buildOptionCard(
             isSelected: isSelected,
-            selectedBorder: GamePalette.tealTop,
-            selectedLip: GamePalette.tealLip,
+            selectedBorder: const Color(0xFF22C55E),
+            selectedLip: const Color(0xFF15803D),
             onTap: () => setState(() => _selectedGoal = goal),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -1062,7 +1104,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? GamePalette.tealTop
+                          ? const Color(0xFF22C55E)
                           : const Color(0xFFE0E7FF),
                       borderRadius: BorderRadius.circular(999),
                     ),
@@ -1089,7 +1131,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             color: GamePalette.navyDeep.withValues(alpha: 0.72),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: GamePalette.tealTop.withValues(alpha: 0.8),
+              color: GamePalette.goldBright.withValues(alpha: 0.85),
               width: 1.8,
             ),
           ),
@@ -1137,7 +1179,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             borderRadius: BorderRadius.circular(18),
             boxShadow: const [
               BoxShadow(
-                color: GamePalette.navyOutline,
+                color: GamePalette.goldLip,
                 offset: Offset(0, 4),
                 blurRadius: 0,
               ),
@@ -1155,7 +1197,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               color: GamePalette.navyDeep,
             ),
             decoration: InputDecoration(
-              hintText: 'Contoh: Budi Santoso',
+              hintText: 'Contoh: Petualang',
+              hintStyle: GoogleFonts.poppins(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w400,
+                color: const Color(0xFF94A3B8),
+              ),
               errorText: _nameError,
               filled: true,
               fillColor: const Color(0xFFFFFDF9),
@@ -1377,10 +1424,10 @@ class _GameSummaryChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFFFFDF9),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: GamePalette.tealTop, width: 2),
+        border: Border.all(color: GamePalette.goldBright, width: 2),
         boxShadow: const [
           BoxShadow(
-            color: GamePalette.tealLip,
+            color: GamePalette.goldLip,
             offset: Offset(0, 3),
             blurRadius: 0,
           ),

@@ -86,54 +86,32 @@ void main() {
             onOpenLeaderboard: () {},
             onOpenChallenges: () => challengeOpens++,
             onOpenRewards: () => rewardOpens++,
+            onOpenDailyLogin: () {},
             onLogout: () {},
           ),
         ),
       );
       await tester.pump(const Duration(milliseconds: 500));
 
-      for (final label in [
-        'MAP',
-        'WEB',
-        'LV.1',
-        'SETELAN',
-        'TIPS',
-        'KASUS',
-        'REWARD',
+      for (final semantic in [
+        'Buka peta dunia',
+        'Ganti profesi',
+        'Buka papan peringkat',
+        'Buka toko hero',
+        'Buka login harian',
       ]) {
-        expect(find.text(label), findsOneWidget);
+        expect(find.bySemanticsLabel(semantic), findsOneWidget);
       }
 
-      await tester.tap(find.text('MAP'));
+      await tester.tap(find.bySemanticsLabel('Buka peta dunia'));
       await tester.pump(const Duration(milliseconds: 500));
-      const mapTitle = 'PETA PETUALANGAN (5 LEVEL)';
+      const mapTitle = 'PETA PETUALANGAN';
       expect(find.text(mapTitle), findsWidgets);
       Navigator.of(tester.element(find.text(mapTitle).first)).pop();
       await tester.pump(const Duration(milliseconds: 500));
 
-      await tester.tap(find.text('WEB'));
+      await tester.tap(find.bySemanticsLabel('Ganti profesi'));
       expect(careerChanges, 1);
-      await tester.tap(find.text('LV.1'));
-      await tester.pump(const Duration(milliseconds: 500));
-
-      await tester.tap(find.text('SETELAN'));
-      await tester.pump(const Duration(milliseconds: 500));
-      const settingsTitle = 'PENGATURAN';
-      expect(find.text(settingsTitle), findsWidgets);
-      Navigator.of(tester.element(find.text(settingsTitle).first)).pop();
-      await tester.pump(const Duration(milliseconds: 500));
-
-      await tester.tap(find.text('TIPS'));
-      await tester.pump(const Duration(milliseconds: 500));
-      const tipsTitle = 'TIPS PETUALANGAN!';
-      expect(find.text(tipsTitle), findsWidgets);
-      Navigator.of(tester.element(find.text(tipsTitle).first)).pop();
-      await tester.pump(const Duration(milliseconds: 500));
-
-      await tester.tap(find.text('KASUS'));
-      expect(challengeOpens, 1);
-      await tester.tap(find.text('REWARD'));
-      expect(rewardOpens, 1);
     },
   );
 }

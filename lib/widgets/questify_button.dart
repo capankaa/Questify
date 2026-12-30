@@ -32,9 +32,9 @@ class QuestifyPrimaryButton extends StatefulWidget {
     this.icon = Icons.play_arrow_rounded,
     this.iconAfterLabel = false,
     this.isLoading = false,
-  }) : gradientColors = const [Color(0xFFFFE54C), Color(0xFFF5B700)],
-       lipColor = const Color(0xFFB4690E),
-       textColor = const Color(0xFF4B2500);
+  }) : gradientColors = const [Color(0xFFFFED59), Color(0xFFFFC019)],
+       lipColor = const Color(0xFF995900),
+       textColor = const Color(0xFF6B3600);
 
   @override
   State<QuestifyPrimaryButton> createState() => _QuestifyPrimaryButtonState();
@@ -112,7 +112,10 @@ class _QuestifyPrimaryButtonState extends State<QuestifyPrimaryButton> {
                 ),
               ] else ...[
                 if (widget.icon != null && !widget.iconAfterLabel) ...[
-                  Icon(widget.icon, size: 22, color: widget.textColor),
+                  Transform.translate(
+                    offset: const Offset(0, -3.5),
+                    child: Icon(widget.icon, size: 22, color: widget.textColor),
+                  ),
                   const SizedBox(width: 8),
                 ],
                 Flexible(
@@ -131,7 +134,10 @@ class _QuestifyPrimaryButtonState extends State<QuestifyPrimaryButton> {
                 ),
                 if (widget.icon != null && widget.iconAfterLabel) ...[
                   const SizedBox(width: 8),
-                  Icon(widget.icon, size: 22, color: widget.textColor),
+                  Transform.translate(
+                    offset: const Offset(0, -3.5),
+                    child: Icon(widget.icon, size: 22, color: widget.textColor),
+                  ),
                 ],
               ],
             ],

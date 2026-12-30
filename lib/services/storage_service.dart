@@ -137,9 +137,24 @@ class StorageService {
 
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
+      final list = decoded
           .map((item) => Mission.fromJson(item as Map<String, dynamic>))
           .toList();
+      final schemaKey = 'missions_schema_v3_${profession.id}';
+      final schemaDone = prefs.getBool(schemaKey) ?? false;
+      final isLegacyGameDev = profession == CareerProfession.gameDev &&
+          (!schemaDone ||
+              list.any((m) =>
+                  m.title.contains('CIA Triad') || m.id.startsWith('cy_')));
+      final isLegacyMobileDev = profession == CareerProfession.mobileDev &&
+          (!schemaDone || list.any((m) => m.id.startsWith('qa_')));
+      if (isLegacyGameDev || isLegacyMobileDev) {
+        final initial = InitialData.getMissionsForProfession(profession);
+        await saveMissions(initial, profession: profession);
+        await prefs.setBool(schemaKey, true);
+        return initial;
+      }
+      return list;
     } catch (_) {
       final initial = InitialData.getMissionsForProfession(profession);
       await saveMissions(initial, profession: profession);
@@ -212,6 +227,23 @@ class StorageService {
 
     final nextDay = savedDay >= 7 ? 1 : savedDay + 1;
     return (currentDay: nextDay, canClaimToday: true);
+  }
+
+  static const String _energyResetDateKey = 'energy_reset_last_date';
+
+  /// Automatically refills energy to maxEnergy every new calendar day (00:00).
+  Future<UserProfile> resetEnergyIfNewDay(UserProfile profile) async {
+    final prefs = await SharedPreferences.getInstance();
+    final today = _todayKey();
+    final lastReset = prefs.getString(_energyResetDateKey);
+    if (lastReset == today) return profile;
+
+    await prefs.setString(_energyResetDateKey, today);
+    if (profile.energy >= UserProfile.maxEnergy) return profile;
+
+    final updated = profile.copyWith(energy: UserProfile.maxEnergy);
+    await saveProfile(updated);
+    return updated;
   }
 
   Future<void> claimDailyLoginReward(int day) async {

@@ -18,12 +18,14 @@ class QuizQuestion {
   final List<String> options;
   final int correctIndex;
   final String explanation;
+  final String? imageAsset;
 
   const QuizQuestion({
     required this.question,
     required this.options,
     required this.correctIndex,
     required this.explanation,
+    this.imageAsset,
   });
 
   Map<String, dynamic> toJson() => {
@@ -31,6 +33,7 @@ class QuizQuestion {
     'options': options,
     'correctIndex': correctIndex,
     'explanation': explanation,
+    if (imageAsset != null) 'imageAsset': imageAsset,
   };
 
   factory QuizQuestion.fromJson(Map<String, dynamic> json) {
@@ -39,6 +42,7 @@ class QuizQuestion {
       options: List<String>.from(json['options'] as List),
       correctIndex: json['correctIndex'] as int? ?? 0,
       explanation: json['explanation'] as String? ?? '',
+      imageAsset: json['imageAsset'] as String?,
     );
   }
 }

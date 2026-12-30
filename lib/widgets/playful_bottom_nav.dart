@@ -9,6 +9,7 @@ class PlayfulNavItem {
   final String label;
   final Color activeColor;
   final String? imageAsset;
+  final String? activeImageAsset;
   final Widget? customIcon;
   final int badgeCount;
   final String? tagText;
@@ -20,6 +21,7 @@ class PlayfulNavItem {
     required this.label,
     required this.activeColor,
     this.imageAsset,
+    this.activeImageAsset,
     this.customIcon,
     this.badgeCount = 0,
     this.tagText,
@@ -27,9 +29,8 @@ class PlayfulNavItem {
   });
 }
 
-/// Floating mobile-game bottom navbar built to match the exact look of the
-/// reference screenshot: protruding cute illustrated icons sitting right above
-/// chunky glossy dark-navy rounded-pill label badges with sky-blue bevel rims.
+/// Exact 1:1 implementation of Figma `Component 2` (`393×98` tray + 4 glossy
+/// 3D buttons swapping between purple idle & gold active variants, no outer glow).
 class PlayfulBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -42,295 +43,227 @@ class PlayfulBottomNav extends StatelessWidget {
     required this.items,
   });
 
+  // Balanced bounding boxes (x, y, width, height) inside 393×98 where every
+  // active gold button pops prominently at uniform 116×87 across all 4 tabs.
+  static const List<List<Rect>> _stateRects = [
+    // State 0: Misi active
+    [
+      Rect.fromLTWH(20, 4, 116, 87),
+      Rect.fromLTWH(130, 7, 85, 85),
+      Rect.fromLTWH(214, 17, 69, 69),
+      Rect.fromLTWH(279, 3, 93, 93),
+    ],
+    // State 1: Challenge active
+    [
+      Rect.fromLTWH(21, 7, 84, 84),
+      Rect.fromLTWH(100, 4, 116, 87),
+      Rect.fromLTWH(214, 17, 69, 69),
+      Rect.fromLTWH(279, 3, 93, 93),
+    ],
+    // State 2: Reward active
+    [
+      Rect.fromLTWH(21, 7, 84, 84),
+      Rect.fromLTWH(98, 7, 85, 85),
+      Rect.fromLTWH(175, 2, 122, 92),
+      Rect.fromLTWH(281, 3, 93, 93),
+    ],
+    // State 3: Profil active
+    [
+      Rect.fromLTWH(21, 7, 84, 84),
+      Rect.fromLTWH(98, 7, 85, 85),
+      Rect.fromLTWH(183, 17, 69, 69),
+      Rect.fromLTWH(252, 2, 122, 92),
+    ],
+  ];
+
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
+    final safeState = currentIndex.clamp(0, _stateRects.length - 1);
+    final rects = _stateRects[safeState];
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        6,
-        18,
-        6,
-        bottomPadding > 0 ? bottomPadding + 2 : 10,
-      ),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.transparent,
-            const Color(0xFF0A1426).withValues(alpha: 0.45),
-            const Color(0xFF0A1426).withValues(alpha: 0.78),
-          ],
-          stops: const [0.0, 0.42, 1.0],
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: List.generate(items.length, (index) {
-          final item = items[index];
-          final isSelected = index == currentIndex;
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2.5),
-              child: _GameNavTab(
-                item: item,
-                isSelected: isSelected,
-                onTap: () => onTap(index),
-              ),
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomPadding > 0 ? bottomPadding : 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : MediaQuery.sizeOf(context).width;
+          final scale = width / 393.0;
+          final height = 98.0 * scale;
+
+          return SizedBox(
+            width: width,
+            height: height,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // 1. Exact dark navy tray from Figma Component 2
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/images/nav/tray.png',
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                ),
+
+                // 2. Render visual 3D buttons (ignore pointer so hitboxes below handle ALL taps cleanly!)
+                for (var i = 0; i < items.length && i < rects.length; i++)
+                  _buildPositionedTab(
+                    index: i,
+                    item: items[i],
+                    rect: rects[i],
+                    scale: scale,
+                    isSelected: i == safeState,
+                  ),
+
+                // 3. Dedicated full-height non-overlapping 4-column tap hitboxes on top
+                Positioned.fill(
+                  child: Row(
+                    children: List.generate(items.length, (i) {
+                      return Expanded(
+                        child: Semantics(
+                          button: true,
+                          selected: i == safeState,
+                          label: items[i].label,
+                          child: MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => onTap(i),
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+              ],
             ),
           );
-        }),
+        },
+      ),
+    );
+  }
+
+  Widget _buildPositionedTab({
+    required int index,
+    required PlayfulNavItem item,
+    required Rect rect,
+    required double scale,
+    required bool isSelected,
+  }) {
+    final asset = isSelected
+        ? (item.activeImageAsset ?? item.imageAsset)
+        : item.imageAsset;
+
+    return AnimatedPositioned(
+      key: ValueKey<int>(index),
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+      left: rect.left * scale,
+      top: rect.top * scale,
+      width: rect.width * scale,
+      height: rect.height * scale,
+      child: IgnorePointer(
+        child: _Component2NavButton(
+          label: item.label,
+          asset: asset,
+          fallbackIcon: isSelected ? item.activeIcon : item.icon,
+          badgeCount: item.badgeCount,
+          isSelected: isSelected,
+        ),
       ),
     );
   }
 }
 
-class _GameNavTab extends StatefulWidget {
-  final PlayfulNavItem item;
+class _Component2NavButton extends StatelessWidget {
+  final String label;
+  final String? asset;
+  final IconData fallbackIcon;
+  final int badgeCount;
   final bool isSelected;
-  final VoidCallback onTap;
 
-  const _GameNavTab({
-    required this.item,
+  const _Component2NavButton({
+    required this.label,
+    required this.asset,
+    required this.fallbackIcon,
+    required this.badgeCount,
     required this.isSelected,
-    required this.onTap,
   });
 
   @override
-  State<_GameNavTab> createState() => _GameNavTabState();
-}
-
-class _GameNavTabState extends State<_GameNavTab> {
-  bool _isPressed = false;
-  bool _isHovered = false;
-
-  @override
   Widget build(BuildContext context) {
-    final item = widget.item;
-    final isSelected = widget.isSelected;
-    final iconSize = isSelected ? 52.0 : 44.0;
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _isPressed = true),
-        onTapUp: (_) {
-          setState(() => _isPressed = false);
-          widget.onTap();
-        },
-        onTapCancel: () => setState(() => _isPressed = false),
-        child: AnimatedScale(
-          scale: _isPressed
-              ? 0.92
-              : (isSelected ? 1.02 : (_isHovered ? 1.06 : 1.0)),
-          duration: const Duration(milliseconds: 140),
-          curve: Curves.easeOutCubic,
-          child: SizedBox(
-            height: 82,
-            child: Stack(
-              alignment: Alignment.bottomCenter,
-              clipBehavior: Clip.none,
-              children: [
-                // Protruding cute illustrated icon above the dark pill badge
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutBack,
-                  bottom: isSelected ? 22 : 18,
-                  child: Container(
-                    decoration: isSelected
-                        ? BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: GamePalette.goldBright.withValues(
-                                  alpha: 0.45,
-                                ),
-                                blurRadius: 16,
-                                spreadRadius: 2,
-                              ),
-                            ],
-                          )
-                        : null,
-                    child: item.customIcon != null
-                        ? SizedBox(
-                            width: iconSize,
-                            height: iconSize,
-                            child: item.customIcon,
-                          )
-                        : item.imageAsset != null
-                        ? Image.asset(
-                            item.imageAsset!,
-                            width: iconSize,
-                            height: iconSize,
-                            fit: BoxFit.contain,
-                            filterQuality: FilterQuality.high,
-                          )
-                        : Container(
-                            width: iconSize * 0.88,
-                            height: iconSize * 0.88,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Color(0xFF9DFBFF),
-                                  Color(0xFF2AA2FF),
-                                ],
-                              ),
-                              border: Border.all(
-                                color: Colors.white,
-                                width: 2.2,
-                              ),
-                            ),
-                            child: Icon(
-                              isSelected ? item.activeIcon : item.icon,
-                              color: Colors.white,
-                              size: iconSize * 0.48,
-                            ),
-                          ),
-                  ),
+    return Stack(
+      alignment: Alignment.center,
+      clipBehavior: Clip.none,
+      children: [
+        if (asset != null)
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) {
+              return FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.90, end: 1.0).animate(animation),
+                  child: child,
                 ),
-
-                // Floating EVENT / NEW pill tag above icon
-                if (item.tagText != null)
-                  Positioned(
-                    top: -6,
-                    child: item.tagIsOrange
-                        ? GameFloatingTag.orange(text: item.tagText!)
-                        : GameFloatingTag(text: item.tagText!),
-                  )
-                else if (item.badgeCount > 0)
-                  Positioned(
-                    top: 0,
-                    right: 4,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5.5,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [
-                            GamePalette.newOrangeTop,
-                            GamePalette.newOrangeBot,
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: Colors.white, width: 1.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            offset: const Offset(0, 2),
-                            blurRadius: 3,
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        item.badgeCount > 9 ? '9+' : '${item.badgeCount}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          height: 1.0,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                // Glossy dark-navy rounded pill label badge
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    height: 28,
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: isSelected
-                            ? const [Color(0xFF28467A), Color(0xFF10203D)]
-                            : const [Color(0xFF1C2C4D), Color(0xFF0C1628)],
-                      ),
-                      borderRadius: BorderRadius.circular(11),
-                      border: Border.all(
-                        color: isSelected
-                            ? GamePalette.goldBright
-                            : GamePalette.navyRim,
-                        width: isSelected ? 2.2 : 1.7,
-                      ),
-                      boxShadow: [
-                        const BoxShadow(
-                          color: GamePalette.navyOutline,
-                          offset: Offset(0, 3),
-                          blurRadius: 0,
-                        ),
-                        if (isSelected)
-                          BoxShadow(
-                            color: GamePalette.goldBright.withValues(
-                              alpha: 0.4,
-                            ),
-                            blurRadius: 10,
-                            offset: const Offset(0, 0),
-                          ),
-                      ],
-                    ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        // Subtle top specular highlight strip
-                        Positioned(
-                          top: 2,
-                          left: 4,
-                          right: 4,
-                          child: Container(
-                            height: 6,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(999),
-                              color: Colors.white.withValues(
-                                alpha: isSelected ? 0.22 : 0.12,
-                              ),
-                            ),
-                          ),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            item.label.toUpperCase(),
-                            maxLines: 1,
-                            style: GoogleFonts.poppins(
-                              fontSize: 10.2,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                              color: isSelected
-                                  ? const Color(0xFFFFF59D)
-                                  : Colors.white,
-                              shadows: const [
-                                Shadow(
-                                  color: Colors.black,
-                                  offset: Offset(0, 1.2),
-                                  blurRadius: 1,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+              );
+            },
+            child: Image.asset(
+              asset!,
+              key: ValueKey<String>(asset!),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => Icon(
+                fallbackIcon,
+                color: Colors.white,
+                size: 28,
+              ),
+            ),
+          )
+        else
+          Icon(
+            fallbackIcon,
+            color: Colors.white,
+            size: 28,
+          ),
+        if (badgeCount > 0)
+          Positioned(
+            top: 2,
+            right: 2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 5.5,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    GamePalette.newOrangeTop,
+                    GamePalette.newOrangeBot,
+                  ],
                 ),
-              ],
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
+              child: Text(
+                badgeCount > 9 ? '9+' : '$badgeCount',
+                style: GoogleFonts.poppins(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  height: 1.0,
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+      ],
     );
   }
 }
