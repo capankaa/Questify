@@ -8,7 +8,6 @@ import '../services/storage_service.dart';
 import '../widgets/career_switch_dialog.dart';
 import '../widgets/daily_login_dialog.dart';
 import '../widgets/game_ui.dart';
-import '../widgets/illustrated_character.dart';
 import '../widgets/level_up_dialog.dart';
 import '../widgets/playful_bottom_nav.dart';
 import '../widgets/shop_popup_dialog.dart';
@@ -73,17 +72,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _missions = missions;
       _isLoading = false;
     });
-    _checkDailyLoginReward();
+    // Give the 3D adventure map & HUD time to load cleanly before popping Daily Login
+    Future<void>.delayed(const Duration(milliseconds: 950), () {
+      if (!mounted) return;
+      _checkDailyLoginReward(onlyIfClaimable: true);
+    });
   }
 
-  Future<void> _checkDailyLoginReward() async {
+  Future<void> _checkDailyLoginReward({bool onlyIfClaimable = false}) async {
     final state = await _storage.loadDailyLoginState();
     if (!mounted) return;
+    if (onlyIfClaimable && !state.canClaimToday) return;
 
-    await showDialog<void>(
+    await showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      builder: (_) => DailyLoginDialog(
+      barrierLabel: 'Tutup Login Harian',
+      barrierColor: Colors.black.withValues(alpha: 0.52),
+      transitionDuration: const Duration(milliseconds: 320),
+      transitionBuilder: (ctx, anim, secondary, child) {
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutBack,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: anim,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.80, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
+      pageBuilder: (_, _, _) => DailyLoginDialog(
         currentDay: state.currentDay,
         canClaimToday: state.canClaimToday,
         onClaim: () async {
@@ -217,6 +238,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         characterId: _profile.characterId,
         xpEarned: coinsEarned,
         completedCount: completedCount,
+      ),
+    );
+  }
+
+  Future<void> _handleMissionFailed(Mission mission) async {
+    final nextEnergy = (_profile.energy - 1).clamp(0, UserProfile.maxEnergy);
+    final updatedProfile = _profile.copyWith(energy: nextEnergy);
+    await _storage.saveProfile(updatedProfile);
+    if (!mounted) return;
+    setState(() => _profile = updatedProfile);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Misi ${mission.missionNumber} belum lulus — energi berkurang 1 ❤️ (sisa $nextEnergy/${UserProfile.maxEnergy}).',
+        ),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -370,22 +407,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _openStorePopup() {
-    showDialog<void>(
+    showModalBottomSheet<void>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.62),
-      builder: (dialogCtx) {
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return ShopPopupDialog(
-              profile: _profile,
-              onBuyCharacter: (option) async {
-                await _handleBuyCharacter(option);
-                if (context.mounted) setDialogState(() {});
-              },
-              onEquipCharacter: (id) async {
-                await _handleEquipCharacter(id);
-                if (context.mounted) setDialogState(() {});
-              },
+          builder: (context, setSheetState) {
+            return FractionallySizedBox(
+              heightFactor: 0.92,
+              child: ShopPopupDialog(
+                profile: _profile,
+                onBuyCharacter: (option) async {
+                  await _handleBuyCharacter(option);
+                  if (context.mounted) setSheetState(() {});
+                },
+                onEquipCharacter: (id) async {
+                  await _handleEquipCharacter(id);
+                  if (context.mounted) setSheetState(() {});
+                },
+              ),
             );
           },
         );
@@ -399,7 +440,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() => _missions = reset);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Progres misi direset ke Misi 1 (Level 1).'),
+        content: Text('Progres misi direset ke Misi 1.'),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -461,6 +502,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         pendingChallengesCount: pendingChallenges,
         claimableRewardsCount: claimableRewards,
         onCompleteLearningMission: _handleCompleteLearningMission,
+        onMissionFailed: _handleMissionFailed,
         onResetProgress: _handleResetProgress,
         onEditProfile: _openEditProfile,
         onOpenStore: _openStorePopup,
@@ -468,6 +510,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onSwitchCareer: _openCareerSwitcher,
         onOpenChallenges: () => setState(() => _currentIndex = 1),
         onOpenRewards: () => setState(() => _currentIndex = 2),
+        onOpenDailyLogin: _checkDailyLoginReward,
         onLogout: _handleLogout,
       ),
       CaseStudiesTab(
@@ -496,62 +539,64 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     return Scaffold(
       extendBody: true,
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (child, animation) {
-          final offsetAnimation = Tween<Offset>(
-            begin: const Offset(0.0, 0.025),
-            end: Offset.zero,
-          ).animate(animation);
-          return FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: offsetAnimation,
-              child: child,
+      backgroundColor: const Color(0xFF152542),
+      body: Stack(
+        children: List.generate(tabs.length, (i) {
+          final isActive = i == safeIndex;
+          final dx = i < safeIndex ? -0.045 : (i > safeIndex ? 0.045 : 0.0);
+          return Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !isActive,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                opacity: isActive ? 1.0 : 0.0,
+                child: AnimatedSlide(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  offset: Offset(dx, 0.0),
+                  child: RepaintBoundary(child: tabs[i]),
+                ),
+              ),
             ),
           );
-        },
-        child: KeyedSubtree(
-          key: ValueKey<int>(safeIndex),
-          child: tabs[safeIndex],
-        ),
+        }),
       ),
       bottomNavigationBar: PlayfulBottomNav(
         currentIndex: safeIndex,
         onTap: (idx) => setState(() => _currentIndex = idx),
-        items: [
-          const PlayfulNavItem(
+        items: const [
+          PlayfulNavItem(
             icon: Icons.map_outlined,
             activeIcon: Icons.map_rounded,
             label: 'Misi',
             activeColor: GamePalette.goldBright,
-            imageAsset: 'assets/images/nav/nav_misi.png',
+            imageAsset: 'assets/images/nav/nav_misi_idle.png',
+            activeImageAsset: 'assets/images/nav/nav_misi_active.png',
           ),
-          const PlayfulNavItem(
+          PlayfulNavItem(
             icon: Icons.psychology_outlined,
             activeIcon: Icons.psychology_rounded,
             label: 'Challenge',
             activeColor: GamePalette.eventPurpleTop,
-            imageAsset: 'assets/images/nav/nav_challenges.png',
+            imageAsset: 'assets/images/nav/nav_challenge_idle.png',
+            activeImageAsset: 'assets/images/nav/nav_challenge_active.png',
           ),
-          const PlayfulNavItem(
+          PlayfulNavItem(
             icon: Icons.emoji_events_outlined,
             activeIcon: Icons.emoji_events_rounded,
             label: 'Reward',
             activeColor: GamePalette.newOrangeTop,
-            imageAsset: 'assets/images/nav/nav_achievement.png',
+            imageAsset: 'assets/images/nav/nav_reward_idle.png',
+            activeImageAsset: 'assets/images/nav/nav_reward_active.png',
           ),
           PlayfulNavItem(
             icon: Icons.person_outline_rounded,
             activeIcon: Icons.person_rounded,
             label: 'Profil',
             activeColor: GamePalette.tealTop,
-            customIcon: IllustratedCharacter(
-              characterId: _profile.characterId,
-              size: 48,
-            ),
+            imageAsset: 'assets/images/nav/nav_profil_idle.png',
+            activeImageAsset: 'assets/images/nav/nav_profil_active.png',
           ),
         ],
       ),

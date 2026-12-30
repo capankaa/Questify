@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -6,7 +5,8 @@ import 'game_ui.dart';
 
 enum BubbleTailDirection { bottom, left }
 
-/// Chunky RPG-style speech bubble with character-by-character typing animation.
+/// Chunky RPG-style speech bubble with golden border matching the hero badge
+/// and silky-smooth AnimationController-driven typing + pop-in animation.
 class TypingSpeechBubble extends StatefulWidget {
   final String text;
   final BubbleTailDirection tailDirection;
@@ -27,15 +27,36 @@ class TypingSpeechBubble extends StatefulWidget {
   State<TypingSpeechBubble> createState() => _TypingSpeechBubbleState();
 }
 
-class _TypingSpeechBubbleState extends State<TypingSpeechBubble> {
-  Timer? _timer;
-  int _visibleCount = 0;
-  bool _cursorVisible = true;
-  Timer? _cursorTimer;
+class _TypingSpeechBubbleState extends State<TypingSpeechBubble>
+    with TickerProviderStateMixin {
+  late final AnimationController _typingController;
+  late final AnimationController _popController;
+  late final Animation<double> _popScale;
+  late final Animation<double> _popFade;
+  bool _completedCalled = false;
 
   @override
   void initState() {
     super.initState();
+    _popController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _popScale = Tween<double>(begin: 0.92, end: 1.0).animate(
+      CurvedAnimation(parent: _popController, curve: Curves.easeOutBack),
+    );
+    _popFade = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _popController, curve: Curves.easeOutCubic),
+    );
+
+    _typingController = AnimationController(vsync: this)
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed && !_completedCalled) {
+          _completedCalled = true;
+          widget.onCompleted?.call();
+        }
+      });
+
     _startTyping();
   }
 
@@ -50,139 +71,146 @@ class _TypingSpeechBubbleState extends State<TypingSpeechBubble> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context) &&
-        _visibleCount < widget.text.length) {
-      _timer?.cancel();
-      _cursorTimer?.cancel();
-      _visibleCount = widget.text.length;
-      _cursorVisible = false;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _popController.value = 1.0;
+      _typingController.value = 1.0;
     }
   }
 
   void _startTyping() {
-    _timer?.cancel();
-    _cursorTimer?.cancel();
-
-    final chars = widget.text.characters;
-    if (chars.isEmpty) {
-      _visibleCount = 0;
-      _cursorVisible = false;
+    _completedCalled = false;
+    final len = widget.text.characters.length;
+    if (len == 0) {
+      _typingController.value = 1.0;
+      _popController.value = 1.0;
       return;
     }
 
-    _visibleCount = 0;
-    _cursorVisible = true;
-
-    _cursorTimer = Timer.periodic(const Duration(milliseconds: 420), (_) {
-      if (!mounted) return;
-      if (_visibleCount >= chars.length) {
-        _cursorTimer?.cancel();
-        setState(() => _cursorVisible = false);
-        return;
-      }
-      setState(() => _cursorVisible = !_cursorVisible);
-    });
-
-    _timer = Timer.periodic(widget.charDelay, (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      if (_visibleCount >= chars.length) {
-        timer.cancel();
-        _cursorTimer?.cancel();
-        setState(() => _cursorVisible = false);
-        widget.onCompleted?.call();
-        return;
-      }
-      setState(() => _visibleCount++);
-    });
+    final totalMs = (len * widget.charDelay.inMilliseconds).clamp(480, 2200);
+    _typingController.duration = Duration(milliseconds: totalMs);
+    _popController.forward(from: 0.0);
+    _typingController.forward(from: 0.0);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _cursorTimer?.cancel();
+    _typingController.dispose();
+    _popController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final fullChars = widget.text.characters;
-    final shownText = fullChars.take(_visibleCount).toString();
-    final isTyping = _visibleCount < fullChars.length;
+    final totalLen = fullChars.length;
 
     final style = widget.textStyle ??
         GoogleFonts.poppins(
           fontSize: widget.tailDirection == BubbleTailDirection.bottom
-              ? 16
+              ? 15.5
               : 14,
           fontWeight: FontWeight.w500,
           color: GamePalette.navyDeep,
-          height: 1.38,
+          height: 1.4,
         );
 
-    final bubble = CustomPaint(
-      painter: _SpeechBubblePainter(
-        tailDirection: widget.tailDirection,
-        fillColor: const Color(0xFFFFFDF9),
-        borderColor: GamePalette.tealTop,
-        lipColor: GamePalette.tealLip,
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          widget.tailDirection == BubbleTailDirection.left ? 24 : 20,
-          14,
-          18,
-          widget.tailDirection == BubbleTailDirection.bottom ? 26 : 16,
-        ),
-        child: Stack(
-          children: [
-            // Invisible full text reserves final height so layout never jumps while typing
-            Opacity(
-              opacity: 0,
-              child: Text(
-                widget.text,
-                style: style,
-                textAlign: widget.tailDirection == BubbleTailDirection.bottom
-                    ? TextAlign.center
-                    : TextAlign.left,
-              ),
-            ),
-            Text.rich(
-              TextSpan(
-                style: style,
-                children: [
-                  TextSpan(text: shownText),
-                  if (isTyping && _cursorVisible)
-                    const TextSpan(
-                      text: '▍',
-                      style: TextStyle(color: GamePalette.eventPurpleBot),
-                    ),
-                ],
-              ),
-              textAlign: widget.tailDirection == BubbleTailDirection.bottom
-                  ? TextAlign.center
-                  : TextAlign.left,
-            ),
-          ],
-        ),
-      ),
-    );
+    final align = widget.tailDirection == BubbleTailDirection.bottom
+        ? TextAlign.center
+        : TextAlign.left;
 
     return GestureDetector(
       onTap: () {
-        if (isTyping) {
-          _timer?.cancel();
-          _cursorTimer?.cancel();
-          setState(() {
-            _visibleCount = fullChars.length;
-            _cursorVisible = false;
-          });
-          widget.onCompleted?.call();
+        if (_typingController.isAnimating) {
+          _typingController.value = 1.0;
+          if (!_completedCalled) {
+            _completedCalled = true;
+            widget.onCompleted?.call();
+          }
         }
       },
-      child: bubble,
+      child: FadeTransition(
+        opacity: _popFade,
+        child: ScaleTransition(
+          scale: _popScale,
+          child: CustomPaint(
+            painter: _SpeechBubblePainter(
+              tailDirection: widget.tailDirection,
+              fillColor: const Color(0xFFFFFDF9),
+              borderColor: GamePalette.goldBright,
+              lipColor: GamePalette.goldLip,
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                widget.tailDirection == BubbleTailDirection.left ? 24 : 20,
+                14,
+                18,
+                widget.tailDirection == BubbleTailDirection.bottom ? 26 : 16,
+              ),
+              child: AnimatedBuilder(
+                animation: _typingController,
+                builder: (context, _) {
+                  final progress = Curves.linear.transform(
+                    _typingController.value,
+                  );
+                  final exactCount = progress * totalLen;
+                  final solidCount = exactCount.floor().clamp(0, totalLen);
+                  final nextFrac = (exactCount - solidCount).clamp(0.0, 1.0);
+                  final isTyping = solidCount < totalLen;
+
+                  final solidText = fullChars.take(solidCount).toString();
+                  final nextChar = isTyping
+                      ? fullChars.skip(solidCount).take(1).toString()
+                      : '';
+
+                  return Stack(
+                    children: [
+                      // Reserves final bubble height so layout never jumps while typing
+                      Opacity(
+                        opacity: 0,
+                        child: Text(
+                          widget.text,
+                          style: style,
+                          textAlign: align,
+                        ),
+                      ),
+                      Text.rich(
+                        TextSpan(
+                          style: style,
+                          children: [
+                            TextSpan(text: solidText),
+                            if (nextChar.isNotEmpty)
+                              TextSpan(
+                                text: nextChar,
+                                style: style.copyWith(
+                                  color: (style.color ?? GamePalette.navyDeep)
+                                      .withValues(alpha: nextFrac),
+                                ),
+                              ),
+                            if (isTyping)
+                              TextSpan(
+                                text: '▍',
+                                style: TextStyle(
+                                  color: GamePalette.goldFace.withValues(
+                                    alpha: 0.7 +
+                                        0.3 *
+                                            ((_typingController.value * 8)
+                                                    .floor() %
+                                                2),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        textAlign: align,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -206,7 +234,7 @@ class _SpeechBubblePainter extends CustomPainter {
     final path = Path();
 
     if (tailDirection == BubbleTailDirection.bottom) {
-      final bodyBottom = size.height - tailSize - 3;
+      final bodyBottom = size.height - tailSize - 4;
       final cx = size.width / 2;
       path.moveTo(radius, offsetY);
       path.lineTo(size.width - radius, offsetY);
@@ -219,7 +247,7 @@ class _SpeechBubblePainter extends CustomPainter {
         bodyBottom + offsetY,
       );
       path.lineTo(cx + 10, bodyBottom + offsetY);
-      path.lineTo(cx, size.height - 3 + offsetY);
+      path.lineTo(cx, size.height - 4 + offsetY);
       path.lineTo(cx - 10, bodyBottom + offsetY);
       path.lineTo(radius, bodyBottom + offsetY);
       path.quadraticBezierTo(
@@ -232,7 +260,7 @@ class _SpeechBubblePainter extends CustomPainter {
       path.quadraticBezierTo(0, offsetY, radius, offsetY);
     } else {
       const bodyLeft = tailSize;
-      final bodyBottom = size.height - 3;
+      final bodyBottom = size.height - 4;
       final cy = (bodyBottom * 0.5).clamp(24.0, bodyBottom - 20.0);
       path.moveTo(bodyLeft + radius, offsetY);
       path.lineTo(size.width - radius, offsetY);
@@ -263,8 +291,17 @@ class _SpeechBubblePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Hard chunky 3D lip underneath
-    final lipPath = _buildBubblePath(size, offsetY: 3.5);
+    // Soft ambient shadow matching hero medallion
+    final shadowPath = _buildBubblePath(size, offsetY: 6.5);
+    canvas.drawPath(
+      shadowPath,
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.22)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+    );
+
+    // Chunky 3D gold lip underneath (matching hero circle)
+    final lipPath = _buildBubblePath(size, offsetY: 4.0);
     canvas.drawPath(
       lipPath,
       Paint()
@@ -272,6 +309,7 @@ class _SpeechBubblePainter extends CustomPainter {
         ..style = PaintingStyle.fill,
     );
 
+    // Cream-white inner surface
     final mainPath = _buildBubblePath(size, offsetY: 0);
     canvas.drawPath(
       mainPath,
@@ -280,12 +318,13 @@ class _SpeechBubblePainter extends CustomPainter {
         ..style = PaintingStyle.fill,
     );
 
+    // Bold bright gold border (matching hero circle)
     canvas.drawPath(
       mainPath,
       Paint()
         ..color = borderColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4,
+        ..strokeWidth = 3.2,
     );
   }
 

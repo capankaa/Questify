@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -8,7 +10,7 @@ import '../models/mission.dart';
 import '../models/user_profile.dart';
 import '../widgets/game_ui.dart';
 import '../widgets/illustrated_character.dart';
-import '../widgets/skill_map_path.dart';
+import '../widgets/single_theme_adventure_map.dart';
 import 'mission_arena_screen.dart';
 
 class MissionsTab extends StatefulWidget {
@@ -18,6 +20,7 @@ class MissionsTab extends StatefulWidget {
   final int claimableRewardsCount;
   final Future<void> Function(Mission mission, int earnedStars, int score)
   onCompleteLearningMission;
+  final Future<void> Function(Mission mission)? onMissionFailed;
   final Future<void> Function() onResetProgress;
   final VoidCallback onEditProfile;
   final VoidCallback onSwitchCareer;
@@ -25,6 +28,7 @@ class MissionsTab extends StatefulWidget {
   final VoidCallback onOpenLeaderboard;
   final VoidCallback onOpenChallenges;
   final VoidCallback onOpenRewards;
+  final VoidCallback onOpenDailyLogin;
   final VoidCallback onLogout;
 
   const MissionsTab({
@@ -34,6 +38,7 @@ class MissionsTab extends StatefulWidget {
     required this.pendingChallengesCount,
     required this.claimableRewardsCount,
     required this.onCompleteLearningMission,
+    this.onMissionFailed,
     required this.onResetProgress,
     required this.onEditProfile,
     required this.onSwitchCareer,
@@ -41,6 +46,7 @@ class MissionsTab extends StatefulWidget {
     required this.onOpenLeaderboard,
     required this.onOpenChallenges,
     required this.onOpenRewards,
+    required this.onOpenDailyLogin,
     required this.onLogout,
   });
 
@@ -102,6 +108,7 @@ class _MissionsTabState extends State<MissionsTab> {
     }
   }
 
+  // ignore: unused_element
   void _scrollToMyPosition() {
     if (_activeNodeY == null || !_scrollController.hasClients) return;
     final viewport = _scrollController.position.viewportDimension;
@@ -137,12 +144,16 @@ class _MissionsTabState extends State<MissionsTab> {
       ),
     );
 
-    if (result != null && result.passed) {
-      await widget.onCompleteLearningMission(
-        mission,
-        result.stars,
-        result.correctCount,
-      );
+    if (result != null) {
+      if (result.passed) {
+        await widget.onCompleteLearningMission(
+          mission,
+          result.stars,
+          result.correctCount,
+        );
+      } else {
+        await widget.onMissionFailed?.call(mission);
+      }
     }
   }
 
@@ -185,7 +196,7 @@ class _MissionsTabState extends State<MissionsTab> {
                   ),
                   const SizedBox(height: 12),
                   const GameStrokeText(
-                    'PETA PETUALANGAN (5 LEVEL)',
+                    'PETA PETUALANGAN',
                     fontSize: 18,
                     fillColor: Color(0xFFFFF59D),
                   ),
@@ -217,7 +228,7 @@ class _MissionsTabState extends State<MissionsTab> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text(
-                              'Selesaikan Level 1 (5 misi) terlebih dahulu untuk mampir ke karier lain!',
+                              'Selesaikan 5 misi pertama terlebih dahulu untuk mampir ke karier lain!',
                             ),
                             behavior: SnackBarBehavior.floating,
                           ),
@@ -326,63 +337,6 @@ class _MissionsTabState extends State<MissionsTab> {
     );
   }
 
-  void _showSettingsSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-        decoration: const BoxDecoration(
-          color: Color(0xFFF0F8FF),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border(top: BorderSide(color: GamePalette.navyRim, width: 3)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const GameStrokeText(
-                'PENGATURAN',
-                fontSize: 20,
-                fillColor: GamePalette.skyPlusFace,
-                strokeColor: Colors.white,
-                strokeWidth: 4,
-              ),
-              const SizedBox(height: 16),
-              GameGlossyButton.purple(
-                label: 'Edit Profil & Ganti Profesi',
-                icon: Icons.edit_rounded,
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  widget.onEditProfile();
-                },
-              ),
-              const SizedBox(height: 10),
-              GameGlossyButton.gold(
-                label: 'Reset Progres Misi (Demo)',
-                icon: Icons.restart_alt_rounded,
-                onPressed: () async {
-                  Navigator.of(ctx).pop();
-                  await widget.onResetProgress();
-                },
-              ),
-              const SizedBox(height: 10),
-              GameGlossyButton.coral(
-                label: 'Keluar Akun',
-                icon: Icons.logout_rounded,
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  widget.onLogout();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   void _showTipsDialog() {
     showDialog<void>(
       context: context,
@@ -433,6 +387,124 @@ class _MissionsTabState extends State<MissionsTab> {
     );
   }
 
+  String _mapAssetForProfession(CareerProfession p) {
+    switch (p) {
+      case CareerProfession.webDev:
+        return 'assets/images/map_web_dev.jpg';
+      case CareerProfession.mobileDev:
+        return 'assets/images/map_mobile_dev.jpg';
+      case CareerProfession.gameDev:
+        return 'assets/images/map_gamedev_3d.jpg';
+      case CareerProfession.dataAnalyst:
+        return 'assets/images/map_data.jpg';
+      case CareerProfession.uiux:
+        return 'assets/images/map_uiux.jpg';
+    }
+  }
+
+  List<Offset>? _roadCurveForProfession(CareerProfession p) {
+    switch (p) {
+      case CareerProfession.dataAnalyst:
+        // Exact golden-rimmed constellation stone bridge centerline on map_data.jpg
+        return const [
+          Offset(0.49, 0.00),
+          Offset(0.49, 0.16), // top circular platform
+          Offset(0.36, 0.22), // upper-left bend
+          Offset(0.34, 0.27), // seam entry left
+          Offset(0.41, 0.31), // heading down-right
+          Offset(0.54, 0.35), // crosses center
+          Offset(0.68, 0.40), // wide right curve
+          Offset(0.54, 0.46), // heads left
+          Offset(0.33, 0.52), // mid-left wide curve
+          Offset(0.40, 0.58), // turns down-right
+          Offset(0.58, 0.64), // diagonal right
+          Offset(0.69, 0.70), // lower-right wide curve
+          Offset(0.61, 0.77), // curves down-left
+          Offset(0.48, 0.85), // sweeps lower-left
+          Offset(0.39, 0.93), // lower-left
+          Offset(0.35, 0.975), // seam exit left
+          Offset(0.34, 1.00),
+        ];
+      case CareerProfession.uiux:
+        // Dead-center cobblestone road coordinates measured visually on map_uiux.jpg
+        return const [
+          Offset(0.520, 0.00),
+          Offset(0.480, 0.05),
+          Offset(0.510, 0.10),
+          Offset(0.540, 0.15),
+          Offset(0.500, 0.20),
+          Offset(0.430, 0.25),
+          Offset(0.430, 0.30),
+          Offset(0.500, 0.35),
+          Offset(0.560, 0.40),
+          Offset(0.580, 0.45),
+          Offset(0.530, 0.50),
+          Offset(0.470, 0.55),
+          Offset(0.410, 0.60),
+          Offset(0.420, 0.65),
+          Offset(0.470, 0.70),
+          Offset(0.520, 0.75),
+          Offset(0.550, 0.80),
+          Offset(0.560, 0.85),
+          Offset(0.550, 0.90),
+          Offset(0.490, 0.95),
+          Offset(0.450, 1.00),
+        ];
+      case CareerProfession.webDev:
+        // Dead-center sky island sandy/cobblestone road on map_web_dev.jpg
+        return const [
+          Offset(0.540, 0.00),
+          Offset(0.500, 0.05),
+          Offset(0.540, 0.10),
+          Offset(0.530, 0.15),
+          Offset(0.480, 0.20),
+          Offset(0.500, 0.25),
+          Offset(0.580, 0.30),
+          Offset(0.550, 0.35),
+          Offset(0.460, 0.40),
+          Offset(0.435, 0.45),
+          Offset(0.505, 0.50),
+          Offset(0.570, 0.55),
+          Offset(0.600, 0.60),
+          Offset(0.550, 0.65),
+          Offset(0.480, 0.70),
+          Offset(0.495, 0.75),
+          Offset(0.540, 0.80),
+          Offset(0.570, 0.85),
+          Offset(0.530, 0.90),
+          Offset(0.480, 0.95),
+          Offset(0.460, 1.00),
+        ];
+      case CareerProfession.mobileDev:
+        // Dead-center tropical island sand & wooden boardwalk on map_mobile_dev.jpg
+        return const [
+          Offset(0.520, 0.00),
+          Offset(0.480, 0.05),
+          Offset(0.440, 0.10),
+          Offset(0.450, 0.15),
+          Offset(0.520, 0.20),
+          Offset(0.570, 0.25),
+          Offset(0.530, 0.30),
+          Offset(0.430, 0.35),
+          Offset(0.400, 0.40),
+          Offset(0.410, 0.45),
+          Offset(0.490, 0.50),
+          Offset(0.580, 0.55),
+          Offset(0.610, 0.60),
+          Offset(0.550, 0.65),
+          Offset(0.460, 0.70),
+          Offset(0.415, 0.75),
+          Offset(0.430, 0.80),
+          Offset(0.490, 0.85),
+          Offset(0.530, 0.90),
+          Offset(0.520, 0.95),
+          Offset(0.490, 1.00),
+        ];
+      case CareerProfession.gameDev:
+        return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final completedCount = widget.missions
@@ -457,9 +529,30 @@ class _MissionsTabState extends State<MissionsTab> {
             child: SingleChildScrollView(
               controller: _scrollController,
               physics: const ClampingScrollPhysics(),
-              child: SkillMapPath(
-                key: ValueKey('skillmap_${widget.profile.profession.id}'),
-                profession: widget.profile.profession,
+              child: SingleThemeAdventureMap(
+                key: ValueKey('singlemap_${widget.profile.profession.id}'),
+                mapAsset: _mapAssetForProfession(widget.profile.profession),
+                repeatMapAsset:
+                    widget.profile.profession == CareerProfession.dataAnalyst
+                        ? 'assets/images/map_data_mid.jpg'
+                        : null,
+                repeatSrcHeightRatio:
+                    widget.profile.profession == CareerProfession.dataAnalyst
+                        ? 945 / 756
+                        : null,
+                repeatSrcTopFrac:
+                    widget.profile.profession == CareerProfession.dataAnalyst
+                        ? 365 / 1344
+                        : null,
+                repeatJoinBottomFrac:
+                    widget.profile.profession == CareerProfession.dataAnalyst
+                        ? 1310 / 1344
+                        : null,
+                repeatOverlapFrac:
+                    widget.profile.profession == CareerProfession.dataAnalyst
+                        ? 80 / 756
+                        : null,
+                roadCurve: _roadCurveForProfession(widget.profile.profession),
                 missions: widget.missions,
                 currentLevel: levelInfo.level,
                 characterId: widget.profile.characterId,
@@ -471,7 +564,7 @@ class _MissionsTabState extends State<MissionsTab> {
             ),
           ),
 
-          // 2. FLOATING TOP GAME HUD BAR (Energy, Gems, Coins with + buttons)
+          // 2. FLOATING TOP GAME HUD BAR (Heart, Coin, XP — Figma misi style)
           Positioned(
             top: 0,
             left: 0,
@@ -483,6 +576,7 @@ class _MissionsTabState extends State<MissionsTab> {
                 maxEnergy: UserProfile.maxEnergy,
                 gems: widget.profile.gems,
                 coins: widget.profile.coins,
+                xp: widget.profile.leaderboardPoints,
                 onTapEnergy: _showTipsDialog,
                 onTapGems: widget.onOpenRewards,
                 onTapCoins: widget.onOpenStore,
@@ -490,48 +584,29 @@ class _MissionsTabState extends State<MissionsTab> {
             ),
           ),
 
-          // 3. FLOATING LEFT SIDE BUTTONS (MAP, Profesi, LV, RANK)
+          // 3. FLOATING LEFT 3D GLASSMORPH ICONS (Peta, Ganti Profesi)
           Positioned(
-            left: 8,
-            top: MediaQuery.of(context).padding.top + 62,
+            left: 6,
+            top: MediaQuery.of(context).padding.top + 66,
             child: Column(
               children: [
-                GameSideButton(
-                  size: 48,
-                  label: 'MAP',
+                _FloatingGlassIcon(
+                  asset: 'assets/images/misi/float_map.png',
+                  size: 72,
                   semanticLabel: 'Buka peta dunia',
-                  bgColors: const [Color(0xFF5EC2FF), Color(0xFF1D62B8)],
-                  ringColor: const Color(0xFFE0F7FF),
-                  icon: const Icon(
-                    Icons.map_rounded,
-                    color: GamePalette.navyDeep,
-                    size: 24,
-                  ),
                   onTap: _showWorldMapSheet,
                 ),
-                const SizedBox(height: 12),
-                GameSideButton(
-                  size: 48,
-                  label: widget.profile.profession.badgeLabel,
+                const SizedBox(height: 10),
+                _FloatingGlassIcon(
+                  asset: 'assets/images/misi/float_switch.png',
+                  size: 70,
                   semanticLabel: 'Ganti profesi',
-                  shape: GameSideButtonShape.roundedSquare,
-                  bgColors: levelInfo.level >= 2
-                      ? const [Color(0xFFEC4899), Color(0xFF9D174D)]
-                      : const [Color(0xFF94A3B8), Color(0xFF475569)],
-                  ringColor: const Color(0xFFFFE4E6),
-                  icon: Icon(
-                    levelInfo.level >= 2
-                        ? Icons.swap_horiz_rounded
-                        : Icons.lock_rounded,
-                    color: Colors.white,
-                    size: 24,
-                  ),
                   onTap: () {
                     if (levelInfo.level < 2) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text(
-                            'Selesaikan Level 1 (5 misi) terlebih dahulu untuk mampir ke karier lain!',
+                            'Selesaikan 5 misi pertama terlebih dahulu untuk mampir ke karier lain!',
                           ),
                           behavior: SnackBarBehavior.floating,
                         ),
@@ -541,118 +616,137 @@ class _MissionsTabState extends State<MissionsTab> {
                     widget.onSwitchCareer();
                   },
                 ),
-                const SizedBox(height: 12),
-                GameSideButton(
-                  size: 48,
-                  label: 'LV.${levelInfo.level}',
-                  semanticLabel:
-                      'Kembali ke posisi misi, level ${levelInfo.level}',
-                  bgColors: const [Color(0xFF7B5CFF), Color(0xFF4324A8)],
-                  icon: Text(
-                    '$completedCount',
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                  onTap: _scrollToMyPosition,
-                ),
-                const SizedBox(height: 12),
-                GameSideButton(
-                  size: 48,
-                  label: 'RANK',
-                  semanticLabel: 'Buka papan peringkat',
-                  bgColors: const [
-                    GamePalette.goldBright,
-                    GamePalette.goldFace,
-                  ],
-                  ringColor: const Color(0xFFFFFBEB),
-                  icon: const Icon(
-                    Icons.leaderboard_rounded,
-                    color: Color(0xFF4B2500),
-                    size: 24,
-                  ),
-                  onTap: widget.onOpenLeaderboard,
-                ),
               ],
             ),
           ),
 
-          // 4. FLOATING RIGHT SIDE BUTTONS (SETELAN, TIPS, REWARD, SHOP)
+          // 4. FLOATING RIGHT 3D GLASSMORPH ICONS (Ranking, Shop, Login Harian)
           Positioned(
-            right: 8,
-            top: MediaQuery.of(context).padding.top + 62,
+            right: 6,
+            top: MediaQuery.of(context).padding.top + 66,
             child: Column(
               children: [
-                GameSideButton(
-                  size: 48,
-                  label: 'SETELAN',
-                  semanticLabel: 'Buka pengaturan',
-                  shape: GameSideButtonShape.roundedSquare,
-                  bgColors: const [Color(0xFF526685), Color(0xFF1E293B)],
-                  ringColor: const Color(0xFFE2E8F0),
-                  icon: const Icon(
-                    Icons.settings_rounded,
-                    color: Colors.white,
-                    size: 23,
-                  ),
-                  onTap: _showSettingsSheet,
+                _FloatingGlassIcon(
+                  asset: 'assets/images/misi/float_rank.png',
+                  size: 72,
+                  semanticLabel: 'Buka papan peringkat',
+                  onTap: widget.onOpenLeaderboard,
                 ),
-                const SizedBox(height: 12),
-                GameSideButton(
-                  size: 48,
-                  label: 'TIPS',
-                  semanticLabel: 'Buka tips petualangan',
-                  bgColors: const [GamePalette.coralTop, GamePalette.coralFace],
-                  ringColor: const Color(0xFFFFE4E6),
-                  icon: const Icon(
-                    Icons.campaign_rounded,
-                    color: GamePalette.navyDeep,
-                    size: 24,
-                  ),
-                  onTap: _showTipsDialog,
-                ),
-                const SizedBox(height: 12),
-                GameSideButton(
-                  size: 48,
-                  label: 'REWARD',
-                  semanticLabel: 'Buka hadiah',
-                  shape: GameSideButtonShape.roundedSquare,
-                  bgColors: const [Color(0xFFFFB74D), Color(0xFFEA580C)],
-                  badgeText: widget.claimableRewardsCount > 0
-                      ? '${widget.claimableRewardsCount}'
-                      : null,
-                  badgeColor: const Color(0xFF22C55E),
-                  icon: const Icon(
-                    Icons.card_giftcard_rounded,
-                    color: GamePalette.navyDeep,
-                    size: 24,
-                  ),
-                  onTap: widget.onOpenRewards,
-                ),
-                const SizedBox(height: 12),
-                GameSideButton(
-                  size: 48,
-                  label: 'SHOP',
+                const SizedBox(height: 10),
+                _FloatingGlassIcon(
+                  asset: 'assets/images/misi/float_shop.png',
+                  size: 84,
                   semanticLabel: 'Buka toko hero',
-                  shape: GameSideButtonShape.roundedSquare,
-                  bgColors: const [
-                    GamePalette.eventPurpleTop,
-                    GamePalette.eventPurpleBot,
-                  ],
-                  ringColor: const Color(0xFFE9D5FF),
-                  icon: const Icon(
-                    Icons.storefront_rounded,
-                    color: Colors.white,
-                    size: 24,
-                  ),
                   onTap: widget.onOpenStore,
+                ),
+                const SizedBox(height: 10),
+                _FloatingGlassIcon(
+                  asset: 'assets/images/misi/float_daily.png',
+                  size: 72,
+                  semanticLabel: 'Buka login harian',
+                  onTap: widget.onOpenDailyLogin,
                 ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FloatingGlassIcon extends StatefulWidget {
+  final String asset;
+  final double size;
+  final String semanticLabel;
+  final VoidCallback onTap;
+
+  const _FloatingGlassIcon({
+    required this.asset,
+    required this.size,
+    required this.semanticLabel,
+    required this.onTap,
+  });
+
+  @override
+  State<_FloatingGlassIcon> createState() => _FloatingGlassIconState();
+}
+
+class _FloatingGlassIconState extends State<_FloatingGlassIcon> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.semanticLabel,
+      onTap: widget.onTap,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapUp: (_) {
+            setState(() => _pressed = false);
+            widget.onTap();
+          },
+          onTapCancel: () => setState(() => _pressed = false),
+          child: AnimatedScale(
+            scale: _pressed ? 0.88 : 1.0,
+            duration: const Duration(milliseconds: 110),
+            curve: Curves.easeOutCubic,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Subtle dark silhouette shadow for separation on bright maps
+                Transform.translate(
+                  offset: const Offset(0, 3),
+                  child: ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 4.5, sigmaY: 4.5),
+                    child: ColorFiltered(
+                      colorFilter: ColorFilter.mode(
+                        const Color(0xFF0A1426).withValues(alpha: 0.48),
+                        BlendMode.srcIn,
+                      ),
+                      child: Image.asset(
+                        widget.asset,
+                        width: widget.size,
+                        height: widget.size,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.low,
+                      ),
+                    ),
+                  ),
+                ),
+                // Soft white outer glow following the icon's exact silhouette
+                ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 7.5, sigmaY: 7.5),
+                  child: ColorFiltered(
+                    colorFilter: ColorFilter.mode(
+                      Colors.white.withValues(alpha: 0.78),
+                      BlendMode.srcIn,
+                    ),
+                    child: Image.asset(
+                      widget.asset,
+                      width: widget.size,
+                      height: widget.size,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.low,
+                    ),
+                  ),
+                ),
+                // Crisp 3D icon on top
+                Image.asset(
+                  widget.asset,
+                  width: widget.size,
+                  height: widget.size,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

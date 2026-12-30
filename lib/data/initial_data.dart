@@ -1,11 +1,11 @@
 import '../models/mission.dart';
 import '../models/postmortem_item.dart';
 import '../models/user_profile.dart';
+import 'game_dev_missions.dart';
 import 'mission_expansion.dart';
-import 'professions/cybersecurity_missions.dart';
+import 'mobile_dev_missions.dart';
 import 'professions/data_analyst_missions.dart';
 import 'professions/programmer_missions.dart';
-import 'professions/qa_engineer_missions.dart';
 import 'professions/uiux_missions.dart';
 
 class LevelInfo {
@@ -113,8 +113,8 @@ class InitialData {
   static List<Mission> getMissionsForProfession(CareerProfession profession) {
     final seed = switch (profession) {
       CareerProfession.webDev => buildProgrammerMissions(),
-      CareerProfession.mobileDev => buildQaEngineerMissions(),
-      CareerProfession.gameDev => buildCybersecurityMissions(),
+      CareerProfession.mobileDev => buildMobileDevMissions(),
+      CareerProfession.gameDev => buildGameDevMissions(),
       CareerProfession.dataAnalyst => buildDataAnalystMissions(),
       CareerProfession.uiux => buildUiUxMissions(),
     };

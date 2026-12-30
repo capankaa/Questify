@@ -145,7 +145,7 @@ class _AuthScreenState extends State<AuthScreen> {
       questifyPageRoute(
         builder: (_) => OnboardingScreen(
           initialProfile: profile,
-          showWelcomeOnly: true,
+          showWelcomeOnly: false,
         ),
       ),
     );
