@@ -16,7 +16,6 @@ class ProfileTab extends StatefulWidget {
   final VoidCallback onEditProfile;
   final VoidCallback onSwitchCareer;
   final Future<void> Function() onResetProgress;
-  final VoidCallback onLogout;
 
   const ProfileTab({
     super.key,
@@ -26,7 +25,6 @@ class ProfileTab extends StatefulWidget {
     required this.onEditProfile,
     required this.onSwitchCareer,
     required this.onResetProgress,
-    required this.onLogout,
   });
 
   @override
@@ -106,7 +104,6 @@ class _ProfileTabState extends State<ProfileTab> {
                 maxEnergy: UserProfile.maxEnergy,
                 gems: profile.gems,
                 coins: profile.coins,
-                onTapCoins: widget.onOpenStore,
               ),
               Expanded(
                 child: ListView(
@@ -195,9 +192,15 @@ class _ProfileTabState extends State<ProfileTab> {
                           const SizedBox(height: 14),
                           Row(
                             children: [
-                              _StatMini(label: 'Misi', value: '$completedCount'),
+                              _StatMini(
+                                label: 'Misi',
+                                value: '$completedCount',
+                              ),
                               const SizedBox(width: 8),
-                              _StatMini(label: 'Bintang', value: '★ $totalStars'),
+                              _StatMini(
+                                label: 'Bintang',
+                                value: '★ $totalStars',
+                              ),
                               const SizedBox(width: 8),
                               _StatMini(
                                 label: 'Hero',
@@ -314,18 +317,6 @@ class _ProfileTabState extends State<ProfileTab> {
                         ],
                       ),
                     ),
-
-                    const SizedBox(height: 18),
-                    GameGlossyButton.coral(
-                      label: 'KELUAR AKUN (LOGOUT)',
-                      icon: Icons.logout_rounded,
-                      fontSize: 14.5,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 12,
-                      ),
-                      onPressed: widget.onLogout,
-                    ),
                   ],
                 ),
               ),
@@ -410,36 +401,39 @@ class _SettingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-      leading: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: iconColor.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        leading: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: iconColor, size: 20),
         ),
-        child: Icon(icon, color: iconColor, size: 20),
-      ),
-      title: Text(
-        title,
-        style: GoogleFonts.poppins(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w600,
-          color: GamePalette.navyDeep,
+        title: Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: GamePalette.navyDeep,
+          ),
         ),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: GoogleFonts.poppins(
-          fontSize: 11.5,
-          color: const Color(0xFF475569),
+        subtitle: Text(
+          subtitle,
+          style: GoogleFonts.poppins(
+            fontSize: 11.5,
+            color: const Color(0xFF475569),
+          ),
         ),
+        trailing: onTap != null
+            ? const Icon(Icons.chevron_right_rounded, color: Color(0xFF64748B))
+            : null,
+        onTap: onTap,
       ),
-      trailing: onTap != null
-          ? const Icon(Icons.chevron_right_rounded, color: Color(0xFF64748B))
-          : null,
-      onTap: onTap,
     );
   }
 }
@@ -463,35 +457,38 @@ class _ToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SwitchListTile.adaptive(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-      secondary: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: iconColor.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
+    return Material(
+      type: MaterialType.transparency,
+      child: SwitchListTile.adaptive(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        secondary: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: iconColor, size: 20),
         ),
-        child: Icon(icon, color: iconColor, size: 20),
-      ),
-      title: Text(
-        title,
-        style: GoogleFonts.poppins(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w600,
-          color: GamePalette.navyDeep,
+        title: Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: GamePalette.navyDeep,
+          ),
         ),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: GoogleFonts.poppins(
-          fontSize: 11.5,
-          color: const Color(0xFF475569),
+        subtitle: Text(
+          subtitle,
+          style: GoogleFonts.poppins(
+            fontSize: 11.5,
+            color: const Color(0xFF475569),
+          ),
         ),
+        activeThumbColor: const Color(0xFF6941E2),
+        value: value,
+        onChanged: onChanged,
       ),
-      activeThumbColor: const Color(0xFF6941E2),
-      value: value,
-      onChanged: onChanged,
     );
   }
 }

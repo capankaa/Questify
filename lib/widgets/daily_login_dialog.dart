@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'game_ui.dart';
+
 class DailyLoginDialog extends StatelessWidget {
   static const List<int> rewards = [20, 25, 30, 35, 40, 45, 50];
 
@@ -20,16 +22,17 @@ class DailyLoginDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 380),
+        constraints: const BoxConstraints(maxWidth: 340),
         child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.topCenter,
           children: [
             Container(
+              key: const ValueKey('daily_login_dialog_frame'),
               margin: const EdgeInsets.only(top: 22),
-              padding: const EdgeInsets.fromLTRB(16, 36, 16, 18),
+              padding: const EdgeInsets.fromLTRB(14, 28, 14, 12),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   begin: Alignment.topCenter,
@@ -63,14 +66,15 @@ class DailyLoginDialog extends StatelessWidget {
                             day: day,
                             reward: rewards[i],
                             isToday: day == currentDay,
-                            isClaimed: day < currentDay ||
+                            isClaimed:
+                                day < currentDay ||
                                 (day == currentDay && !canClaimToday),
                           ),
                         ),
                       );
                     }),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   // Row 2: Hari 5, Hari 6, Hari 7 (2x width)
                   Row(
                     children: [
@@ -82,7 +86,8 @@ class DailyLoginDialog extends StatelessWidget {
                             day: 5,
                             reward: rewards[4],
                             isToday: 5 == currentDay,
-                            isClaimed: 5 < currentDay ||
+                            isClaimed:
+                                5 < currentDay ||
                                 (5 == currentDay && !canClaimToday),
                           ),
                         ),
@@ -95,7 +100,8 @@ class DailyLoginDialog extends StatelessWidget {
                             day: 6,
                             reward: rewards[5],
                             isToday: 6 == currentDay,
-                            isClaimed: 6 < currentDay ||
+                            isClaimed:
+                                6 < currentDay ||
                                 (6 == currentDay && !canClaimToday),
                           ),
                         ),
@@ -105,13 +111,14 @@ class DailyLoginDialog extends StatelessWidget {
                         child: _Day7RewardCard(
                           reward: rewards[6],
                           isToday: 7 == currentDay,
-                          isClaimed: 7 < currentDay ||
+                          isClaimed:
+                              7 < currentDay ||
                               (7 == currentDay && !canClaimToday),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                   // KLAIM button
                   GestureDetector(
                     onTap: canClaimToday
@@ -121,21 +128,22 @@ class DailyLoginDialog extends StatelessWidget {
                           }
                         : () => Navigator.of(context).pop(),
                     child: Container(
-                      width: 210,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      key: const ValueKey('daily_login_claim_button'),
+                      width: 180,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: canClaimToday
-                              ? const [Color(0xFF6366F1), Color(0xFF4338CA)]
+                              ? const [Color(0xFF7A67F7), Color(0xFF5B4ADB)]
                               : const [Color(0xFF94A3B8), Color(0xFF64748B)],
                         ),
                         borderRadius: BorderRadius.circular(999),
                         boxShadow: [
                           BoxShadow(
                             color: canClaimToday
-                                ? const Color(0xFF312E81)
+                                ? const Color(0xFF30239A)
                                 : const Color(0xFF475569),
                             offset: const Offset(0, 4),
                             blurRadius: 0,
@@ -143,22 +151,23 @@ class DailyLoginDialog extends StatelessWidget {
                         ],
                       ),
                       child: Center(
-                        child: Text(
-                          canClaimToday ? 'KLAIM' : 'SUDAH DIKLAIM',
-                          style: GoogleFonts.poppins(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: GameStrokeText(
+                            canClaimToday ? 'KLAIM' : 'SUDAH DIKLAIM',
                             fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                            color: Colors.white,
+                            fillColor: Colors.white,
+                            strokeColor: const Color(0xFF30239A),
+                            strokeWidth: 3.5,
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Text(
                     'Hadiah login direset setiap hari Senin',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.poppins(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFF1E293B),
@@ -169,36 +178,38 @@ class DailyLoginDialog extends StatelessWidget {
             ),
             // Top "LOGIN" pill
             Positioned(
-              top: 0,
+              top: -10,
               child: Container(
+                key: const ValueKey('daily_login_title'),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 42,
-                  vertical: 9,
+                  horizontal: 26,
+                  vertical: 5,
                 ),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0xFF6366F1), Color(0xFF4338CA)],
+                    colors: [Color(0xFF7A67F7), Color(0xFF5140C9)],
                   ),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: Colors.white, width: 2.5),
-                  boxShadow: [
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: const Color(0xFFFFFBEB),
+                    width: 2.5,
+                  ),
+                  boxShadow: const [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.22),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
+                      color: Color(0xFF30239A),
+                      offset: Offset(0, 4),
+                      blurRadius: 0,
                     ),
                   ],
                 ),
-                child: Text(
+                child: const GameStrokeText(
                   'LOGIN',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.0,
-                    color: Colors.white,
-                  ),
+                  fontSize: 22,
+                  fillColor: Colors.white,
+                  strokeColor: Color(0xFF30239A),
+                  strokeWidth: 4,
                 ),
               ),
             ),
@@ -209,17 +220,22 @@ class DailyLoginDialog extends StatelessWidget {
               child: GestureDetector(
                 onTap: () => Navigator.of(context).pop(),
                 child: Container(
+                  key: const ValueKey('daily_login_close_button'),
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A),
                     shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF6D82C7), Color(0xFF334A82)],
+                    ),
                     border: Border.all(color: Colors.white, width: 2),
-                    boxShadow: [
+                    boxShadow: const [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.28),
-                        blurRadius: 6,
-                        offset: const Offset(0, 3),
+                        color: Color(0xFF1F355E),
+                        offset: Offset(0, 3),
+                        blurRadius: 0,
                       ),
                     ],
                   ),
@@ -227,6 +243,141 @@ class DailyLoginDialog extends StatelessWidget {
                     Icons.close_rounded,
                     color: Colors.white,
                     size: 20,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class DailyLoginClaimedDialog extends StatelessWidget {
+  final int currentDay;
+  final int reward;
+
+  const DailyLoginClaimedDialog({
+    super.key,
+    required this.currentDay,
+    required this.reward,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 320),
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
+          children: [
+            Container(
+              key: const ValueKey('daily_login_claimed_dialog_frame'),
+              margin: const EdgeInsets.only(top: 22),
+              padding: const EdgeInsets.fromLTRB(20, 38, 20, 18),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: const Color(0xFFFACC15), width: 3),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    blurRadius: 24,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _CoinBadge(size: 54),
+                  const SizedBox(height: 10),
+                  Text(
+                    'HARI $currentDay',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF334155),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  GameStrokeText(
+                    '+$reward KOIN',
+                    fontSize: 26,
+                    fillColor: const Color(0xFFFDE047),
+                    strokeColor: const Color(0xFFD97706),
+                    strokeWidth: 4,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Hadiah login harian berhasil diklaim.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                      color: const Color(0xFF334155),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  GameGlossyButton(
+                    key: const ValueKey('daily_login_claimed_continue_button'),
+                    label: 'LANJUTKAN',
+                    onPressed: () => Navigator.of(context).pop(),
+                    gradientColors: const [
+                      Color(0xFF7A67F7),
+                      Color(0xFF5B4ADB),
+                    ],
+                    lipColor: const Color(0xFF30239A),
+                    borderColor: Colors.transparent,
+                    expand: false,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 28,
+                      vertical: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              top: -10,
+              child: Container(
+                key: const ValueKey('daily_login_claimed_title'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF7A67F7), Color(0xFF5140C9)],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: const Color(0xFFFFFBEB),
+                    width: 2.5,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0xFF30239A),
+                      offset: Offset(0, 4),
+                      blurRadius: 0,
+                    ),
+                  ],
+                ),
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: GameStrokeText(
+                    'KLAIM BERHASIL',
+                    fontSize: 20,
+                    fillColor: Colors.white,
+                    strokeColor: Color(0xFF30239A),
+                    strokeWidth: 3.5,
                   ),
                 ),
               ),
@@ -297,7 +448,7 @@ class _DayRewardCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    _CoinBadge(size: 38),
+                    _CoinBadge(size: 34),
                   ],
                 ),
               ),
@@ -381,7 +532,7 @@ class _Day7RewardCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     const Icon(
                       Icons.savings_rounded,
-                      size: 38,
+                      size: 34,
                       color: Color(0xFFFACC15),
                     ),
                   ],

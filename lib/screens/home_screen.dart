@@ -12,7 +12,6 @@ import '../widgets/level_up_dialog.dart';
 import '../widgets/playful_bottom_nav.dart';
 import '../widgets/shop_popup_dialog.dart';
 import 'achievements_tab.dart';
-import 'auth_screen.dart';
 import 'case_studies_tab.dart';
 import 'leaderboard_tab.dart';
 import 'mission_detail_sheet.dart';
@@ -84,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     if (onlyIfClaimable && !state.canClaimToday) return;
 
+    Future<int?>? claimOperation;
     await showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -107,26 +107,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       pageBuilder: (_, _, _) => DailyLoginDialog(
         currentDay: state.currentDay,
         canClaimToday: state.canClaimToday,
-        onClaim: () async {
-          final reward = DailyLoginDialog.rewards[state.currentDay - 1];
-          final updatedProfile = _profile.copyWith(
-            coins: _profile.coins + reward,
-          );
-          await _storage.claimDailyLoginReward(state.currentDay);
-          await _storage.saveProfile(updatedProfile);
-          if (!mounted) return;
-          setState(() => _profile = updatedProfile);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Hadiah Login Hari ${state.currentDay} diklaim! +$reward koin.',
-              ),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
+        onClaim: () {
+          claimOperation ??= _applyDailyLoginReward(state.currentDay);
         },
       ),
     );
+
+    if (!mounted) return;
+    final pendingClaim = claimOperation;
+    if (pendingClaim == null) return;
+    final reward = await pendingClaim;
+    if (!mounted || reward == null) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (_) =>
+          DailyLoginClaimedDialog(currentDay: state.currentDay, reward: reward),
+    );
+  }
+
+  Future<int?> _applyDailyLoginReward(int day) async {
+    final reward = DailyLoginDialog.rewards[day - 1];
+    final updatedProfile = _profile.copyWith(coins: _profile.coins + reward);
+    await _storage.claimDailyLoginReward(day);
+    await _storage.saveProfile(updatedProfile);
+    if (!mounted) return null;
+    setState(() => _profile = updatedProfile);
+    return reward;
   }
 
   Future<void> _openCareerSwitcher() async {
@@ -189,8 +196,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final idx = updated.indexWhere((m) => m.id == mission.id);
     if (idx == -1) return;
 
-    final wasAlreadyCompleted =
-        updated[idx].status == MissionStatus.completed;
+    final wasAlreadyCompleted = updated[idx].status == MissionStatus.completed;
     final bestStars = earnedStars > updated[idx].stars
         ? earnedStars
         : updated[idx].stars;
@@ -275,7 +281,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Mantap! Challenge selesai! +$coins koin & +$gems permata 🎉'),
+        content: Text(
+          'Mantap! Challenge selesai! +$coins koin & +$gems permata 🎉',
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -293,7 +301,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Hore! +$coins koin berhasil diklaim! Gunakan untuk unlock karakter 🪙'),
+        content: Text(
+          'Hore! +$coins koin berhasil diklaim! Gunakan untuk unlock karakter 🪙',
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -318,10 +328,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
 
-    final updatedUnlocked = [
-      ..._profile.unlockedCharacterIds,
-      option.id,
-    ];
+    final updatedUnlocked = [..._profile.unlockedCharacterIds, option.id];
     final updatedProfile = _profile.copyWith(
       coins: _profile.coins - option.price,
       unlockedCharacterIds: updatedUnlocked,
@@ -446,14 +453,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _handleLogout() async {
-    await _storage.logout();
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const AuthScreen()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -511,7 +510,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onOpenChallenges: () => setState(() => _currentIndex = 1),
         onOpenRewards: () => setState(() => _currentIndex = 2),
         onOpenDailyLogin: _checkDailyLoginReward,
-        onLogout: _handleLogout,
       ),
       CaseStudiesTab(
         profile: _profile,
@@ -531,7 +529,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onEditProfile: _openEditProfile,
         onSwitchCareer: _openCareerSwitcher,
         onResetProgress: _handleResetProgress,
-        onLogout: _handleLogout,
       ),
     ];
 

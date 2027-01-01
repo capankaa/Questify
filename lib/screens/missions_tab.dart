@@ -29,7 +29,6 @@ class MissionsTab extends StatefulWidget {
   final VoidCallback onOpenChallenges;
   final VoidCallback onOpenRewards;
   final VoidCallback onOpenDailyLogin;
-  final VoidCallback onLogout;
 
   const MissionsTab({
     super.key,
@@ -47,7 +46,6 @@ class MissionsTab extends StatefulWidget {
     required this.onOpenChallenges,
     required this.onOpenRewards,
     required this.onOpenDailyLogin,
-    required this.onLogout,
   });
 
   @override
@@ -57,6 +55,62 @@ class MissionsTab extends StatefulWidget {
 class _MissionsTabState extends State<MissionsTab> {
   final ScrollController _scrollController = ScrollController();
   Map<int, double> _levelOffsets = {};
+
+  void _showCareerLockedNotice() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final cardHeight = (MediaQuery.sizeOf(ctx).height * 0.48 - 40).clamp(
+          260.0,
+          380.0,
+        );
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          child: GameChunkyCard(
+            color: const Color(0xFFFFFBEB),
+            borderColor: GamePalette.goldFace,
+            lipColor: GamePalette.goldLip,
+            padding: const EdgeInsets.all(20),
+            child: SizedBox(
+              height: cardHeight,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IllustratedCharacter(
+                    characterId: widget.profile.characterId,
+                    size: 76,
+                  ),
+                  const GameStrokeText(
+                    'PERINGATAN!',
+                    fontSize: 18,
+                    fillColor: GamePalette.goldFace,
+                    strokeColor: Color(0xFF6B3100),
+                    strokeWidth: 3.2,
+                  ),
+                  Text(
+                    'Selesaikan 5 misi pertama terlebih dahulu untuk mampir ke karier lain!',
+                    textAlign: TextAlign.left,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.45,
+                      color: const Color(0xFF334155),
+                    ),
+                  ),
+                  GameGlossyButton(
+                    label: 'Mengerti',
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   double? _activeNodeY;
   bool _pendingScrollToActive = true;
   CareerProfession? _lastProfession;
@@ -158,227 +212,260 @@ class _MissionsTabState extends State<MissionsTab> {
   }
 
   void _showWorldMapSheet() {
+    final completedCount = widget.missions
+        .where((m) => m.status == MissionStatus.completed)
+        .length;
+    final currentLevel = InitialData.getLevelInfo(completedCount).level;
+
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (ctx) => ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(ctx).height * 0.9,
-        ),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF1F3B6E), Color(0xFF0E1D3B)],
-            ),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border(
-              top: BorderSide(color: GamePalette.navyRim, width: 3),
-            ),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: Colors.white30,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
+      builder: (ctx) => Transform.translate(
+        offset: const Offset(0, 56),
+        child: SizedBox(
+          key: const ValueKey('world_map_popup_size'),
+          height: MediaQuery.sizeOf(ctx).height * 0.9,
+          child: Stack(
+            key: const ValueKey('world_map_popup_stack'),
+            clipBehavior: Clip.none,
+            alignment: Alignment.topCenter,
+            children: [
+              Container(
+                key: const ValueKey('world_map_content_panel'),
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 30),
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFFFFC527),
+                      Color(0xFFF5AA1D),
+                      Color(0xFFFFDD21),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  const GameStrokeText(
-                    'PETA PETUALANGAN',
-                    fontSize: 18,
-                    fillColor: Color(0xFFFFF59D),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                  border: Border(
+                    top: BorderSide(color: Color(0xFF26385D), width: 3),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '1 Arena • 45 Misi • 10 Soal/Misi',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white70,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  GameGlossyButton.purple(
-                    label:
-                        'GANTI / MAMPIR KARIER (${widget.profile.profession.badgeLabel})',
-                    icon: Icons.swap_horiz_rounded,
-                    fontSize: 13,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 9,
-                    ),
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      if (widget.missions
-                              .where((m) => m.status == MissionStatus.completed)
-                              .length <
-                          5) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Selesaikan 5 misi pertama terlebih dahulu untuk mampir ke karier lain!',
-                            ),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                        return;
-                      }
-                      widget.onSwitchCareer();
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  ...List.generate(5, (i) {
-                    final lvl = i;
-                    final arena = ArenaThemes.forProfession(
-                      widget.profile.profession,
-                      lvl,
-                    );
-                    final lvlMissions = widget.missions
-                        .where((m) => m.arenaIndex == lvl)
-                        .toList();
-                    final done = lvlMissions
-                        .where((m) => m.status == MissionStatus.completed)
-                        .length;
-                    final total = MissionExpansion.missionsPerLevel[lvl];
-                    final stars = lvlMissions.fold<int>(
-                      0,
-                      (s, m) => s + m.stars,
-                    );
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: GestureDetector(
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          _jumpToLevel(lvl);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 5,
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [arena.hillColor, arena.hillDarkColor],
-                            ),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: Colors.white, width: 2),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: GamePalette.navyOutline,
-                                offset: Offset(0, 3),
-                                blurRadius: 0,
-                              ),
-                            ],
+                            color: Color(0xFF26385D),
+                            borderRadius: BorderRadius.circular(999),
                           ),
-                          child: Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Image.asset(
-                                  CareerMapStyle.forProfession(
-                                    widget.profile.profession,
-                                  ).levelAssets[lvl],
-                                  width: 48,
-                                  height: 48,
-                                  fit: BoxFit.cover,
+                        ),
+                        const SizedBox(height: 12),
+                        ...List.generate(5, (i) {
+                          final lvl = i;
+                          final isCurrentLevel = lvl + 1 == currentLevel;
+                          final arena = ArenaThemes.forProfession(
+                            widget.profile.profession,
+                            lvl,
+                          );
+                          final lvlMissions = widget.missions
+                              .where((m) => m.arenaIndex == lvl)
+                              .toList();
+                          final done = lvlMissions
+                              .where((m) => m.status == MissionStatus.completed)
+                              .length;
+                          final total = MissionExpansion.missionsPerLevel[lvl];
+                          final stars = lvlMissions.fold<int>(
+                            0,
+                            (s, m) => s + m.stars,
+                          );
+
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: GestureDetector(
+                              onTap: () {
+                                Navigator.of(ctx).pop();
+                                _jumpToLevel(lvl);
+                              },
+                              child: Container(
+                                key: isCurrentLevel
+                                    ? const ValueKey('current_world_map_level')
+                                    : null,
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: isCurrentLevel
+                                        ? const [
+                                            Color(0xFF6252D3),
+                                            Color(0xFF5140C9),
+                                          ]
+                                        : const [
+                                            Color(0xFFFFFDF7),
+                                            Color(0xFFFFF4D6),
+                                          ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: isCurrentLevel
+                                        ? const Color(0xFFFFFBEB)
+                                        : const Color(0xFF26385D),
+                                    width: isCurrentLevel ? 2.5 : 2,
+                                  ),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0xFF30239A),
+                                      offset: Offset(0, 3),
+                                      blurRadius: 0,
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                child: Row(
                                   children: [
-                                    Text(
-                                      'Level ${lvl + 1} • ${arena.name}',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: Image.asset(
+                                        CareerMapStyle.forProfession(
+                                          widget.profile.profession,
+                                        ).levelAssets[lvl],
+                                        width: 48,
+                                        height: 48,
+                                        fit: BoxFit.cover,
                                       ),
                                     ),
-                                    Text(
-                                      '$done/$total misi selesai • $stars/${total * 3} bintang',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: const Color(0xFFFFF59D),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Level ${lvl + 1} • ${arena.name}',
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                              color: isCurrentLevel
+                                                  ? Colors.white
+                                                  : const Color(0xFF26385D),
+                                            ),
+                                          ),
+                                          Text(
+                                            '$done/$total misi selesai • $stars/${total * 3} bintang',
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: isCurrentLevel
+                                                  ? Colors.white
+                                                  : const Color(0xFF5140C9),
+                                            ),
+                                          ),
+                                        ],
                                       ),
+                                    ),
+                                    Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      color: isCurrentLevel
+                                          ? Colors.white
+                                          : Color(0xFF5140C9),
+                                      size: 16,
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                color: Colors.white,
-                                size: 16,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showTipsDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: GameChunkyCard(
-          color: const Color(0xFFFFFBEB),
-          borderColor: GamePalette.goldFace,
-          lipColor: GamePalette.goldLip,
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IllustratedCharacter(
-                characterId: widget.profile.characterId,
-                size: 76,
-              ),
-              const SizedBox(height: 10),
-              const GameStrokeText(
-                'TIPS PETUALANGAN!',
-                fontSize: 18,
-                fillColor: GamePalette.goldFace,
-                strokeColor: Color(0xFF6B3100),
-                strokeWidth: 3.2,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                '• Tiap misi berisi materi seru + 10 soal kuis!\n'
-                '• Skor ≥90% dapat 3 bintang emas & bonus permata.\n'
-                '• Selesaikan misi untuk buka tantangan Skenario & Temukan Kesalahan.\n'
-                '• Klaim koin di tab REWARD untuk membuka semua karakter lucu!',
-                style: GoogleFonts.poppins(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  height: 1.45,
-                  color: const Color(0xFF334155),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-              GameGlossyButton(
-                label: 'Siap Berpetualang!',
-                onPressed: () => Navigator.of(ctx).pop(),
+              Positioned(
+                top: 0,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(ctx).width - 120,
+                  ),
+                  child: Container(
+                    key: const ValueKey('world_map_popup_title'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF7A67F7), Color(0xFF5140C9)],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: const Color(0xFFFFFBEB),
+                        width: 2.5,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0xFF30239A),
+                          offset: Offset(0, 4),
+                          blurRadius: 0,
+                        ),
+                      ],
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: const GameStrokeText(
+                        'PETA PERTUALANGAN',
+                        fontSize: 22,
+                        fillColor: Colors.white,
+                        strokeColor: Color(0xFF30239A),
+                        strokeWidth: 3.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 10,
+                right: 10,
+                child: Semantics(
+                  label: 'Tutup peta pertualangan',
+                  button: true,
+                  onTap: () => Navigator.of(ctx).pop(),
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => Navigator.of(ctx).pop(),
+                    child: Container(
+                      key: const ValueKey('world_map_close_button'),
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xFF6D82C7), Color(0xFF334A82)],
+                        ),
+                        border: Border.all(color: Colors.white, width: 2.6),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0xFF1F355E),
+                            offset: Offset(0, 3.5),
+                            blurRadius: 0,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -534,24 +621,24 @@ class _MissionsTabState extends State<MissionsTab> {
                 mapAsset: _mapAssetForProfession(widget.profile.profession),
                 repeatMapAsset:
                     widget.profile.profession == CareerProfession.dataAnalyst
-                        ? 'assets/images/map_data_mid.jpg'
-                        : null,
+                    ? 'assets/images/map_data_mid.jpg'
+                    : null,
                 repeatSrcHeightRatio:
                     widget.profile.profession == CareerProfession.dataAnalyst
-                        ? 945 / 756
-                        : null,
+                    ? 945 / 756
+                    : null,
                 repeatSrcTopFrac:
                     widget.profile.profession == CareerProfession.dataAnalyst
-                        ? 365 / 1344
-                        : null,
+                    ? 365 / 1344
+                    : null,
                 repeatJoinBottomFrac:
                     widget.profile.profession == CareerProfession.dataAnalyst
-                        ? 1310 / 1344
-                        : null,
+                    ? 1310 / 1344
+                    : null,
                 repeatOverlapFrac:
                     widget.profile.profession == CareerProfession.dataAnalyst
-                        ? 80 / 756
-                        : null,
+                    ? 80 / 756
+                    : null,
                 roadCurve: _roadCurveForProfession(widget.profile.profession),
                 missions: widget.missions,
                 currentLevel: levelInfo.level,
@@ -577,9 +664,6 @@ class _MissionsTabState extends State<MissionsTab> {
                 gems: widget.profile.gems,
                 coins: widget.profile.coins,
                 xp: widget.profile.leaderboardPoints,
-                onTapEnergy: _showTipsDialog,
-                onTapGems: widget.onOpenRewards,
-                onTapCoins: widget.onOpenStore,
               ),
             ),
           ),
@@ -603,14 +687,7 @@ class _MissionsTabState extends State<MissionsTab> {
                   semanticLabel: 'Ganti profesi',
                   onTap: () {
                     if (levelInfo.level < 2) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Selesaikan 5 misi pertama terlebih dahulu untuk mampir ke karier lain!',
-                          ),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+                      _showCareerLockedNotice();
                       return;
                     }
                     widget.onSwitchCareer();

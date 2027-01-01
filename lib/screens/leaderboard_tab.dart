@@ -72,9 +72,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
 
   List<LeaderboardEntry> _buildRanking() {
     final list = _filterByMyRole
-        ? _bots
-            .where((b) => b.profession == widget.profile.profession)
-            .toList()
+        ? _bots.where((b) => b.profession == widget.profile.profession).toList()
         : List<LeaderboardEntry>.from(_bots);
     list.add(
       LeaderboardEntry(
@@ -90,62 +88,41 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
     return list;
   }
 
-  void _showInfoDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text(
-          'Aturan Arena Rank',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
-        ),
-        content: Text(
-          'Selesaikan misi, kumpulkan bintang, dan menangkan Challenge untuk menaikkan poin. Tiga peringkat teratas di akhir musim mendapat hadiah koin spesial!',
-          style: GoogleFonts.poppins(fontSize: 13),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Mengerti'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildFilterTabButton({
+    required Key key,
     required String label,
     required bool active,
+    required Duration animationDuration,
     required VoidCallback onTap,
   }) {
     return Expanded(
-      child: GestureDetector(
+      child: Semantics(
+        label: label,
+        button: true,
+        selected: active,
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-          decoration: BoxDecoration(
-            gradient: active
-                ? const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF7B57F2), Color(0xFF5331C8)],
-                  )
-                : null,
-            borderRadius: BorderRadius.circular(13),
-            border: active
-                ? Border.all(color: const Color(0xFFDCD2FF), width: 1.4)
-                : null,
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: active ? Colors.white : Colors.white70,
+        excludeSemantics: true,
+        child: GestureDetector(
+          key: key,
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: AnimatedDefaultTextStyle(
+              duration: animationDuration,
+              curve: Curves.easeInOutCubic,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: active ? Colors.white : Colors.white70,
+              ),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
         ),
@@ -155,6 +132,10 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
 
   @override
   Widget build(BuildContext context) {
+    // The shared highlight travels to the selected filter to clarify scope.
+    final filterAnimationDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 300);
     final ranking = _buildRanking();
     final top1 = ranking.isNotEmpty ? ranking[0] : null;
     final top2 = ranking.length > 1 ? ranking[1] : null;
@@ -165,91 +146,40 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
     final userEntry = userRankIdx == -1 ? null : ranking[userRankIdx];
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: Stack(
+        clipBehavior: Clip.none,
         children: [
-          // Deep Questify Arena Sky Background + Colosseum arches
           Positioned.fill(
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0.0, 0.36, 0.72, 1.0],
-                  colors: [
-                    Color(0xFF366BE5),
-                    Color(0xFF6941E2),
-                    Color(0xFF04D6D3),
-                    Color(0xFF1E1B4B),
-                  ],
-                ),
+            top: 26,
+            child: ClipRRect(
+              key: const ValueKey('leaderboard_content_panel'),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(30),
               ),
-              child: CustomPaint(painter: _ArenaArchPainter()),
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.0, 0.10, 0.58, 1.0],
+                    colors: [
+                      Color(0xFFFFC527),
+                      Color(0xFFFFC527),
+                      Color(0xFFF5AA1D),
+                      Color(0xFFFFDD21),
+                    ],
+                  ),
+                ),
+                child: CustomPaint(painter: _ArenaArchPainter()),
+              ),
             ),
           ),
-
           SafeArea(
             bottom: false,
             child: Column(
               children: [
-                // Top Row: Info (left) + Scroll Title Banner (center) + Close (right)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _RoundHeaderButton(
-                        icon: Icons.info_outline_rounded,
-                        colors: const [Color(0xFF5E8BF2), Color(0xFF366BE5)],
-                        lipColor: const Color(0xFF1F47AA),
-                        onTap: _showInfoDialog,
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 26,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Color(0xFFFFF3B0), Color(0xFFF5B700)],
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: const Color(0xFFFFFBEB),
-                            width: 2.5,
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0xFFB4690E),
-                              offset: Offset(0, 4),
-                              blurRadius: 0,
-                            ),
-                          ],
-                        ),
-                        child: const GameStrokeText(
-                          'LEADERBOARD',
-                          fontSize: 20,
-                          fillColor: Colors.white,
-                          strokeColor: Color(0xFF78350F),
-                          strokeWidth: 4,
-                        ),
-                      ),
-                      _RoundHeaderButton(
-                        icon: Icons.close_rounded,
-                        colors: const [Color(0xFFFF7A9A), Color(0xFFE11D48)],
-                        lipColor: const Color(0xFF881337),
-                        onTap:
-                            widget.onClose ??
-                            () {
-                              if (Navigator.of(context).canPop()) {
-                                Navigator.of(context).pop();
-                              }
-                            },
-                      ),
-                    ],
-                  ),
-                ),
+                const SizedBox(height: 56),
 
                 // Filter Tab Strip: Semua (Global) vs Role yang sedang dipilih player
                 Padding(
@@ -271,58 +201,82 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                         ),
                       ],
                     ),
-                    child: Row(
-                      children: [
-                        _buildFilterTabButton(
-                          label: 'Semua',
-                          active: !_filterByMyRole,
-                          onTap: () => setState(() => _filterByMyRole = false),
-                        ),
-                        const SizedBox(width: 4),
-                        _buildFilterTabButton(
-                          label: widget.profile.profession.title,
-                          active: _filterByMyRole,
-                          onTap: () => setState(() => _filterByMyRole = true),
-                        ),
-                      ],
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        const tabSpacing = 4.0;
+                        final tabWidth =
+                            (constraints.maxWidth - tabSpacing) / 2;
+                        return SizedBox(
+                          height: 32,
+                          child: Stack(
+                            children: [
+                              AnimatedPositioned(
+                                duration: filterAnimationDuration,
+                                curve: Curves.easeInOutCubic,
+                                left: _filterByMyRole
+                                    ? tabWidth + tabSpacing
+                                    : 0,
+                                top: 0,
+                                bottom: 0,
+                                width: tabWidth,
+                                child: IgnorePointer(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                    ),
+                                    child: Container(
+                                      key: const ValueKey(
+                                        'leaderboard_active_filter',
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Color(0xFF7A67F7),
+                                            Color(0xFF5B4ADB),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(13),
+                                        border: Border.all(
+                                          color: const Color(0xFFDCD2FF),
+                                          width: 1.4,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  _buildFilterTabButton(
+                                    key: const ValueKey(
+                                      'leaderboard_filter_all',
+                                    ),
+                                    label: 'Semua',
+                                    active: !_filterByMyRole,
+                                    animationDuration: filterAnimationDuration,
+                                    onTap: () =>
+                                        setState(() => _filterByMyRole = false),
+                                  ),
+                                  const SizedBox(width: tabSpacing),
+                                  _buildFilterTabButton(
+                                    key: const ValueKey(
+                                      'leaderboard_filter_role',
+                                    ),
+                                    label: widget.profile.profession.title,
+                                    active: _filterByMyRole,
+                                    animationDuration: filterAnimationDuration,
+                                    onTap: () =>
+                                        setState(() => _filterByMyRole = true),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                  ),
-                ),
-
-                // Season countdown pill
-                Container(
-                  margin: const EdgeInsets.only(top: 6),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFFEE58), Color(0xFFF5B700)],
-                    ),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: Colors.white, width: 1.5),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.timer_rounded,
-                        size: 13,
-                        color: Color(0xFF4B2500),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _filterByMyRole
-                            ? 'Divisi ${widget.profile.profession.badgeLabel} • 1h 23j'
-                            : 'Global • 1h 23j',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF4B2500),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
 
@@ -331,7 +285,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                 // Scrollable Podium + Ranked List inside purple arena wall
                 Expanded(
                   child: ListView(
-                    padding: EdgeInsets.zero,
+                    padding: const EdgeInsets.only(top: 24),
                     physics: const BouncingScrollPhysics(),
                     children: [
                       // 3-Step Arena Podium
@@ -346,12 +300,11 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                                   rank: 2,
                                   entry: top2,
                                   slabColors: const [
-                                    Color(0xFFBAE6FD),
-                                    Color(0xFF38BDF8),
+                                    Color(0xFF4CE2A2),
+                                    Color(0xFF22B96C),
                                   ],
-                                  slabLip: const Color(0xFF0284C7),
-                                  medalColor: const Color(0xFF38BDF8),
-                                  rewardCoins: 500,
+                                  slabLip: const Color(0xFF087A42),
+                                  medalColor: const Color(0xFF22B96C),
                                   pedestalHeight: 112,
                                   avatarSize: 70,
                                 ),
@@ -362,12 +315,11 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                                   rank: 1,
                                   entry: top1,
                                   slabColors: const [
-                                    Color(0xFFFFEE58),
-                                    Color(0xFFF5B700),
+                                    Color(0xFF4A5A80),
+                                    Color(0xFF26385D),
                                   ],
-                                  slabLip: const Color(0xFFB4690E),
-                                  medalColor: const Color(0xFFF5B700),
-                                  rewardCoins: 1000,
+                                  slabLip: const Color(0xFF172744),
+                                  medalColor: const Color(0xFF26385D),
                                   pedestalHeight: 132,
                                   avatarSize: 82,
                                 ),
@@ -378,12 +330,11 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                                   rank: 3,
                                   entry: top3,
                                   slabColors: const [
-                                    Color(0xFFFDBA74),
-                                    Color(0xFFF97316),
+                                    Color(0xFFFFA24A),
+                                    Color(0xFFE56D24),
                                   ],
-                                  slabLip: const Color(0xFFC2410C),
-                                  medalColor: const Color(0xFFF97316),
-                                  rewardCoins: 250,
+                                  slabLip: const Color(0xFFB84A18),
+                                  medalColor: const Color(0xFFE56D24),
                                   pedestalHeight: 102,
                                   avatarSize: 68,
                                 ),
@@ -396,21 +347,15 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                       Container(
                         padding: const EdgeInsets.fromLTRB(12, 12, 12, 102),
                         decoration: const BoxDecoration(
-                          color: Color(0xFF3B1FA6),
+                          color: Color(0xFFFFD21D),
                           border: Border(
-                            top: BorderSide(
-                              color: Color(0xFFFFE54C),
-                              width: 3,
-                            ),
+                            top: BorderSide(color: Color(0xFFF4A900), width: 3),
                           ),
                         ),
                         child: Column(
                           children: List.generate(
                             rest.length.clamp(0, 22),
-                            (i) => _RankedRowTile(
-                              rank: i + 4,
-                              entry: rest[i],
-                            ),
+                            (i) => _RankedRowTile(rank: i + 4, entry: rest[i]),
                           ),
                         ),
                       ),
@@ -418,6 +363,65 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                   ),
                 ),
               ],
+            ),
+          ),
+
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 26,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF7A67F7), Color(0xFF5140C9)],
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFFFFFBEB),
+                      width: 2.5,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0xFF30239A),
+                        offset: Offset(0, 4),
+                        blurRadius: 0,
+                      ),
+                    ],
+                  ),
+                  child: const GameStrokeText(
+                    'PERINGKAT',
+                    fontSize: 22,
+                    fillColor: Colors.white,
+                    strokeColor: Color(0xFF30239A),
+                    strokeWidth: 4,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          Positioned(
+            top: 10,
+            right: 10,
+            child: _RoundHeaderButton(
+              icon: Icons.close_rounded,
+              colors: const [Color(0xFF6D82C7), Color(0xFF334A82)],
+              lipColor: const Color(0xFF1F355E),
+              onTap:
+                  widget.onClose ??
+                  () {
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    }
+                  },
             ),
           ),
 
@@ -434,13 +438,16 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                 ),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFFFEE58), Color(0xFFF5B700)],
+                    colors: [Color(0xFF7A67F7), Color(0xFF5140C9)],
                   ),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.white, width: 2.5),
+                  border: Border.all(
+                    color: const Color(0xFF30239A),
+                    width: 2.5,
+                  ),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0xFFB4690E),
+                      color: Color(0xFF30239A),
                       offset: Offset(0, 4),
                       blurRadius: 0,
                     ),
@@ -461,7 +468,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                         style: GoogleFonts.jomhuria(
                           fontSize: 32,
                           height: 0.85,
-                          color: const Color(0xFF4B2500),
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -473,7 +480,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                         color: Colors.white,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: const Color(0xFF6941E2),
+                          color: const Color(0xFFFFD21D),
                           width: 2,
                         ),
                       ),
@@ -491,7 +498,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                         style: GoogleFonts.poppins(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF4B2500),
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -512,7 +519,6 @@ class _PodiumColumn extends StatelessWidget {
   final List<Color> slabColors;
   final Color slabLip;
   final Color medalColor;
-  final int rewardCoins;
   final double pedestalHeight;
   final double avatarSize;
 
@@ -522,7 +528,6 @@ class _PodiumColumn extends StatelessWidget {
     required this.slabColors,
     required this.slabLip,
     required this.medalColor,
-    required this.rewardCoins,
     required this.pedestalHeight,
     required this.avatarSize,
   });
@@ -535,10 +540,7 @@ class _PodiumColumn extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         // Hero standing proudly on top of the podium slab!
-        IllustratedCharacter(
-          characterId: entry.characterId,
-          size: avatarSize,
-        ),
+        IllustratedCharacter(characterId: entry.characterId, size: avatarSize),
         // Colored 3D pedestal top cap + medal
         Stack(
           alignment: Alignment.topCenter,
@@ -601,11 +603,11 @@ class _PodiumColumn extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(6, 12, 6, 8),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF8E7),
-            border: Border.all(color: const Color(0xFF3B1FA6), width: 2.5),
+            color: const Color(0xFFFFFFFF),
+            border: Border.all(color: const Color(0xFF26385D), width: 2.5),
           ),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
               Text(
                 firstName,
@@ -614,28 +616,11 @@ class _PodiumColumn extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF4B2500),
+                  color: const Color(0xFF26385D),
                 ),
               ),
+              const SizedBox(height: 4),
               _ScoreShieldPill(score: entry.points, compact: true),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF6941E2), Color(0xFF366BE5)],
-                  ),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: const Color(0xFFFFEE58), width: 1.4),
-                ),
-                child: Text(
-                  '🪙 $rewardCoins',
-                  style: GoogleFonts.poppins(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
             ],
           ),
         ),
@@ -657,15 +642,15 @@ class _RankedRowTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: isMe ? const Color(0xFFFFFBEB) : const Color(0xFFFFF8E7),
+        color: isMe ? const Color(0xFFFFFDF7) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isMe ? const Color(0xFFF5B700) : const Color(0xFFE3C188),
+          color: isMe ? const Color(0xFF6D57EF) : const Color(0xFFE8EAF2),
           width: isMe ? 2.4 : 1.6,
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0xFFD9B277),
+            color: Color(0xFFB9C0D5),
             offset: Offset(0, 3),
             blurRadius: 0,
           ),
@@ -681,7 +666,7 @@ class _RankedRowTile extends StatelessWidget {
               style: GoogleFonts.jomhuria(
                 fontSize: 28,
                 height: 0.85,
-                color: const Color(0xFF5D3A1A),
+                color: const Color(0xFF26385D),
               ),
             ),
           ),
@@ -691,10 +676,10 @@ class _RankedRowTile extends StatelessWidget {
             height: 40,
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFEAFF),
+              color: const Color(0xFFF2F3F8),
               shape: BoxShape.circle,
               border: Border.all(
-                color: isMe ? const Color(0xFFF5B700) : const Color(0xFF6941E2),
+                color: isMe ? const Color(0xFF6D57EF) : const Color(0xFF26385D),
                 width: 2,
               ),
             ),
@@ -715,7 +700,7 @@ class _RankedRowTile extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF4B2500),
+                    color: const Color(0xFF26385D),
                   ),
                 ),
                 Text(
@@ -725,7 +710,7 @@ class _RankedRowTile extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF6941E2),
+                    color: const Color(0xFF667085),
                   ),
                 ),
               ],
@@ -748,29 +733,30 @@ class _ScoreShieldPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 7 : 10,
+        horizontal: compact ? 8 : 10,
         vertical: compact ? 2.5 : 4,
       ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFD9B277), width: 1.5),
+        border: Border.all(color: const Color(0xFF26385D), width: 1.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.shield_rounded,
-            size: compact ? 13 : 15,
-            color: const Color(0xFF366BE5),
+          Image.asset(
+            'assets/images/misi/hud_xp.png',
+            width: compact ? 14 : 16,
+            height: compact ? 14 : 16,
+            fit: BoxFit.contain,
           ),
-          const SizedBox(width: 3),
+          const SizedBox(width: 4),
           Text(
             '$score',
             style: GoogleFonts.poppins(
               fontSize: compact ? 10.5 : 12,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF4B2500),
+              color: const Color(0xFF26385D),
             ),
           ),
         ],
@@ -797,8 +783,8 @@ class _RoundHeaderButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 40,
-        height: 40,
+        width: 42,
+        height: 42,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: LinearGradient(
@@ -808,7 +794,11 @@ class _RoundHeaderButton extends StatelessWidget {
           ),
           border: Border.all(color: Colors.white, width: 2.2),
           boxShadow: [
-            BoxShadow(color: lipColor, offset: const Offset(0, 3), blurRadius: 0),
+            BoxShadow(
+              color: lipColor,
+              offset: const Offset(0, 3),
+              blurRadius: 0,
+            ),
           ],
         ),
         child: Icon(icon, color: Colors.white, size: 22),
@@ -838,6 +828,74 @@ class _ArenaArchPainter extends CustomPainter {
         paint,
       );
     }
+
+    const sparkles = <Offset>[
+      Offset(0.08, 0.30),
+      Offset(0.22, 0.22),
+      Offset(0.50, 0.36),
+      Offset(0.70, 0.27),
+      Offset(0.92, 0.34),
+      Offset(0.13, 0.48),
+      Offset(0.82, 0.48),
+      Offset(0.38, 0.16),
+      Offset(0.62, 0.52),
+    ];
+
+    final sparklePaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.88)
+      ..style = PaintingStyle.fill;
+    final smallGlowPaint = Paint()
+      ..color = const Color(0xFFFFF4A8).withValues(alpha: 0.82)
+      ..style = PaintingStyle.fill;
+
+    for (var i = 0; i < sparkles.length; i++) {
+      final sparkle = sparkles[i];
+      final radius = i.isEven ? 9.0 : 6.0;
+      final center = Offset(size.width * sparkle.dx, size.height * sparkle.dy);
+      canvas.drawPath(
+        _fourPointStar(center, radius),
+        i.isEven ? smallGlowPaint : sparklePaint,
+      );
+      if (i.isEven) {
+        canvas.drawCircle(
+          center,
+          radius * 0.18,
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.95)
+            ..style = PaintingStyle.fill,
+        );
+      }
+    }
+  }
+
+  Path _fourPointStar(Offset center, double radius) {
+    return Path()
+      ..moveTo(center.dx, center.dy - radius)
+      ..quadraticBezierTo(
+        center.dx + radius * 0.16,
+        center.dy - radius * 0.16,
+        center.dx + radius,
+        center.dy,
+      )
+      ..quadraticBezierTo(
+        center.dx + radius * 0.16,
+        center.dy + radius * 0.16,
+        center.dx,
+        center.dy + radius,
+      )
+      ..quadraticBezierTo(
+        center.dx - radius * 0.16,
+        center.dy + radius * 0.16,
+        center.dx - radius,
+        center.dy,
+      )
+      ..quadraticBezierTo(
+        center.dx - radius * 0.16,
+        center.dy - radius * 0.16,
+        center.dx,
+        center.dy - radius,
+      )
+      ..close();
   }
 
   @override
