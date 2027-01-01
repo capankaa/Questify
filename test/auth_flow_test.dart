@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:levelup_karier/models/user_profile.dart';
-import 'package:levelup_karier/screens/auth_screen.dart';
 import 'package:levelup_karier/screens/home_screen.dart';
+import 'package:levelup_karier/screens/missions_tab.dart';
 import 'package:levelup_karier/screens/onboarding_screen.dart';
 import 'package:levelup_karier/screens/splash_screen.dart';
 import 'package:levelup_karier/services/storage_service.dart';
-import 'package:levelup_karier/widgets/typing_speech_bubble.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('a returning user sees a personalized welcome before home', (
+  testWidgets('a returning user opens the mission screen after splash', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    final now = DateTime.now();
+    final today =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    SharedPreferences.setMockInitialValues({'daily_login_last_date': today});
     const profile = UserProfile(
       email: 'player@example.com',
       password: '123456',
@@ -32,48 +34,31 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('PLAY'), findsOneWidget);
     await tester.tap(find.text('PLAY'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.byType(AuthScreen), findsOneWidget);
-    expect(find.text('Masuk'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField).last, '123456');
-    await tester.tap(find.text('MASUK & MAIN!'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.byType(OnboardingScreen), findsOneWidget);
-    expect(
-      tester.widget<TypingSpeechBubble>(find.byType(TypingSpeechBubble)).text,
-      'Selamat datang, Petualang! Yuk mulai petualanganmu!',
-    );
-    expect(find.byType(HomeScreen), findsNothing);
-
-    await tester.tap(find.text('AYO MULAI!').first);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 1000));
 
     expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(MissionsTab), findsOneWidget);
     expect(find.byType(OnboardingScreen), findsNothing);
   });
 
-  testWidgets('a new account continues from registration to onboarding', (
+  testWidgets('a new user goes from splash straight to onboarding', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
-
-    await tester.tap(find.text('Daftar Baru'));
-    await tester.pump();
-    await tester.enterText(
-      find.byType(TextField).first,
-      'new-player@example.com',
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: const SplashScreen(delay: Duration.zero),
+        ),
+      ),
     );
-    await tester.enterText(find.byType(TextField).last, '123456');
-    await tester.tap(find.text('LANJUT PILIH HERO!').first);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('PLAY'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 

@@ -78,6 +78,13 @@ class GameStrokeText extends StatelessWidget {
       letterSpacing: letterSpacing + 0.8,
       height: 0.84,
     );
+    final fillText = Text(
+      text,
+      textAlign: textAlign,
+      maxLines: maxLines,
+      overflow: maxLines != null ? TextOverflow.ellipsis : null,
+      style: baseStyle.copyWith(color: fillColor),
+    );
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -94,13 +101,7 @@ class GameStrokeText extends StatelessWidget {
               ..color = strokeColor,
           ),
         ),
-        Text(
-          text,
-          textAlign: textAlign,
-          maxLines: maxLines,
-          overflow: maxLines != null ? TextOverflow.ellipsis : null,
-          style: baseStyle.copyWith(color: fillColor),
-        ),
+        fillText,
       ],
     );
   }
@@ -114,9 +115,6 @@ class GameTopHudBar extends StatelessWidget {
   final int gems;
   final int coins;
   final int? xp;
-  final VoidCallback? onTapEnergy;
-  final VoidCallback? onTapGems;
-  final VoidCallback? onTapCoins;
 
   const GameTopHudBar({
     super.key,
@@ -125,9 +123,6 @@ class GameTopHudBar extends StatelessWidget {
     required this.gems,
     required this.coins,
     this.xp,
-    this.onTapEnergy,
-    this.onTapGems,
-    this.onTapCoins,
   });
 
   String _formatNumber(int n) {
@@ -163,7 +158,6 @@ class GameTopHudBar extends StatelessWidget {
               iconAsset: 'assets/images/misi/hud_heart.png',
               fallbackIcon: const _GlossyHeartBadge(),
               value: '$energy/$maxEnergy',
-              onPlusTap: onTapEnergy,
             ),
           ),
           const SizedBox(width: 8),
@@ -173,7 +167,6 @@ class GameTopHudBar extends StatelessWidget {
               iconAsset: 'assets/images/misi/hud_coin.png',
               fallbackIcon: const _GlossyCoinBadge(),
               value: _formatNumber(coins),
-              onPlusTap: onTapCoins,
             ),
           ),
           const SizedBox(width: 8),
@@ -183,7 +176,6 @@ class GameTopHudBar extends StatelessWidget {
               iconAsset: 'assets/images/misi/hud_xp.png',
               fallbackIcon: const _GlossyGemBadge(),
               value: _formatNumber(xp ?? gems),
-              onPlusTap: onTapGems,
             ),
           ),
         ],
@@ -196,88 +188,83 @@ class _HudResourcePill extends StatelessWidget {
   final String iconAsset;
   final Widget fallbackIcon;
   final String value;
-  final VoidCallback? onPlusTap;
 
   const _HudResourcePill({
     required this.iconAsset,
     required this.fallbackIcon,
     required this.value,
-    this.onPlusTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onPlusTap,
-      child: SizedBox(
-        height: 38,
-        child: Stack(
-          alignment: Alignment.centerLeft,
-          clipBehavior: Clip.none,
-          children: [
-            // Dark purple-navy rounded pill behind 3D icon
-            Positioned.fill(
-              left: 14,
-              top: 4,
-              bottom: 4,
-              child: Container(
-                padding: const EdgeInsets.only(left: 20, right: 10),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF3E3B6E), Color(0xFF23214A)],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.88),
-                    width: 1.5,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF0A0B1E).withValues(alpha: 0.6),
-                      offset: const Offset(0, 2.5),
-                      blurRadius: 4,
-                    ),
-                  ],
+    return SizedBox(
+      height: 38,
+      child: Stack(
+        alignment: Alignment.centerLeft,
+        clipBehavior: Clip.none,
+        children: [
+          // Dark purple-navy rounded pill behind 3D icon
+          Positioned.fill(
+            left: 14,
+            top: 4,
+            bottom: 4,
+            child: Container(
+              padding: const EdgeInsets.only(left: 20, right: 10),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF3E3B6E), Color(0xFF23214A)],
                 ),
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      value,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        letterSpacing: 0.2,
-                        shadows: const [
-                          Shadow(
-                            color: Color(0xFF0A0B1E),
-                            offset: Offset(0, 1.5),
-                            blurRadius: 1,
-                          ),
-                        ],
-                      ),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.88),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0A0B1E).withValues(alpha: 0.6),
+                    offset: const Offset(0, 2.5),
+                    blurRadius: 4,
+                  ),
+                ],
+              ),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    value,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: 0.2,
+                      shadows: const [
+                        Shadow(
+                          color: Color(0xFF0A0B1E),
+                          offset: Offset(0, 1.5),
+                          blurRadius: 1,
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
-            // Protruding 3D glossy resource emblem on the left
-            SizedBox(
-              width: 36,
-              height: 36,
-              child: Image.asset(
-                iconAsset,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.medium,
-                errorBuilder: (_, _, _) => fallbackIcon,
-              ),
+          ),
+          // Protruding 3D glossy resource emblem on the left
+          SizedBox(
+            width: 36,
+            height: 36,
+            child: Image.asset(
+              iconAsset,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+              errorBuilder: (_, _, _) => fallbackIcon,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -599,10 +586,7 @@ class _GameSideButtonState extends State<GameSideButton> {
                           end: Alignment.bottomRight,
                           colors: widget.bgColors,
                         ),
-                        border: Border.all(
-                          color: widget.ringColor,
-                          width: 2.8,
-                        ),
+                        border: Border.all(color: widget.ringColor, width: 2.8),
                         boxShadow: [
                           BoxShadow(
                             color: GamePalette.navyOutline.withValues(
@@ -848,7 +832,8 @@ class _GameGlossyButtonState extends State<GameGlossyButton> {
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
     final lipY = (_pressed && enabled) ? 1.5 : 4.5;
-    final fgColor = widget.textColor ??
+    final fgColor =
+        widget.textColor ??
         (widget.gradientColors.first.computeLuminance() > 0.45
             ? const Color(0xFF6B3600)
             : Colors.white);

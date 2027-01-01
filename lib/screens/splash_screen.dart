@@ -5,7 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/questify_page_route.dart';
-import 'auth_screen.dart';
+import 'home_screen.dart';
+import 'onboarding_screen.dart';
 
 class _CharacterLayerSpec {
   final String assetPath;
@@ -279,10 +280,12 @@ class _SplashScreenState extends State<SplashScreen>
     if (_isNavigating) return;
     setState(() => _isNavigating = true);
 
-    final lastProfile = await StorageService().loadProfile();
+    final profile = await StorageService().loadProfile();
     if (!mounted) return;
 
-    final Widget destination = AuthScreen(lastProfile: lastProfile);
+    final Widget destination = profile == null
+        ? const OnboardingScreen()
+        : HomeScreen(initialProfile: profile);
 
     Navigator.of(context).pushReplacement(
       questifyPageRoute(builder: (_) => destination),

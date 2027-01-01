@@ -192,7 +192,6 @@ class AchievementsTab extends StatelessWidget {
                 maxEnergy: UserProfile.maxEnergy,
                 gems: profile.gems,
                 coins: profile.coins,
-                onTapCoins: onOpenCharacters,
               ),
               Expanded(
                 child: ListView(
