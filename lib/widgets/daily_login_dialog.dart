@@ -266,6 +266,42 @@ class DailyLoginClaimedDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ClaimedRewardDialog(
+      contextLabel: 'HARI $currentDay',
+      rewardCoins: reward,
+      description: 'Hadiah login harian berhasil diklaim.',
+      onContinue: () => Navigator.of(context).pop(),
+      frameKey: const ValueKey('daily_login_claimed_dialog_frame'),
+      titleKey: const ValueKey('daily_login_claimed_title'),
+      continueButtonKey: const ValueKey('daily_login_claimed_continue_button'),
+    );
+  }
+}
+
+class ClaimedRewardDialog extends StatelessWidget {
+  final String contextLabel;
+  final int rewardCoins;
+  final int? rewardGems;
+  final String description;
+  final VoidCallback onContinue;
+  final Key? frameKey;
+  final Key? titleKey;
+  final Key? continueButtonKey;
+
+  const ClaimedRewardDialog({
+    super.key,
+    required this.contextLabel,
+    required this.rewardCoins,
+    this.rewardGems,
+    required this.description,
+    required this.onContinue,
+    this.frameKey,
+    this.titleKey,
+    this.continueButtonKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
@@ -276,7 +312,7 @@ class DailyLoginClaimedDialog extends StatelessWidget {
           alignment: Alignment.topCenter,
           children: [
             Container(
-              key: const ValueKey('daily_login_claimed_dialog_frame'),
+              key: frameKey,
               margin: const EdgeInsets.only(top: 22),
               padding: const EdgeInsets.fromLTRB(20, 38, 20, 18),
               decoration: BoxDecoration(
@@ -297,7 +333,10 @@ class DailyLoginClaimedDialog extends StatelessWidget {
                   const _CoinBadge(size: 54),
                   const SizedBox(height: 10),
                   Text(
-                    'HARI $currentDay',
+                    contextLabel,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
@@ -305,16 +344,43 @@ class DailyLoginClaimedDialog extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  GameStrokeText(
-                    '+$reward KOIN',
-                    fontSize: 26,
-                    fillColor: const Color(0xFFFDE047),
-                    strokeColor: const Color(0xFFD97706),
-                    strokeWidth: 4,
-                  ),
+                  if (rewardGems == null)
+                    GameStrokeText(
+                      '+$rewardCoins KOIN',
+                      fontSize: 26,
+                      fillColor: const Color(0xFFFDE047),
+                      strokeColor: const Color(0xFFD97706),
+                      strokeWidth: 4,
+                    )
+                  else
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GameStrokeText(
+                            '+$rewardCoins KOIN',
+                            key: const ValueKey('claimed_reward_coins'),
+                            fontSize: 24,
+                            fillColor: const Color(0xFFFDE047),
+                            strokeColor: const Color(0xFFD97706),
+                            strokeWidth: 4,
+                          ),
+                          const SizedBox(width: 8),
+                          GameStrokeText(
+                            '+$rewardGems XP',
+                            key: const ValueKey('claimed_reward_gems'),
+                            fontSize: 24,
+                            fillColor: const Color(0xFFFDE047),
+                            strokeColor: const Color(0xFFD97706),
+                            strokeWidth: 4,
+                          ),
+                        ],
+                      ),
+                    ),
                   const SizedBox(height: 6),
                   Text(
-                    'Hadiah login harian berhasil diklaim.',
+                    description,
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: 13,
@@ -325,9 +391,9 @@ class DailyLoginClaimedDialog extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   GameGlossyButton(
-                    key: const ValueKey('daily_login_claimed_continue_button'),
+                    key: continueButtonKey,
                     label: 'LANJUTKAN',
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: onContinue,
                     gradientColors: const [
                       Color(0xFF7A67F7),
                       Color(0xFF5B4ADB),
@@ -346,7 +412,7 @@ class DailyLoginClaimedDialog extends StatelessWidget {
             Positioned(
               top: -10,
               child: Container(
-                key: const ValueKey('daily_login_claimed_title'),
+                key: titleKey,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 5,

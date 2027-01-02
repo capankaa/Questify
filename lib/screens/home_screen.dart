@@ -269,7 +269,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     int coins,
     int gems,
   ) async {
-    if (_profile.isChallengeCompleted(challengeId)) return;
+    if (_profile.isChallengeCompleted(challengeId) ||
+        _profile.isChallengeFailed(challengeId)) {
+      return;
+    }
     final updatedProfile = _profile.copyWith(
       coins: _profile.coins + coins,
       gems: _profile.gems + gems,
@@ -278,15 +281,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _storage.saveProfile(updatedProfile);
     if (!mounted) return;
     setState(() => _profile = updatedProfile);
+  }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Mantap! Challenge selesai! +$coins koin & +$gems permata 🎉',
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
+  Future<void> _handleFailChallenge(String challengeId) async {
+    if (_profile.isChallengeCompleted(challengeId) ||
+        _profile.isChallengeFailed(challengeId)) {
+      return;
+    }
+    final updatedProfile = _profile.copyWith(
+      failedChallengeIds: [..._profile.failedChallengeIds, challengeId],
     );
+    await _storage.saveProfile(updatedProfile);
+    if (!mounted) return;
+    setState(() => _profile = updatedProfile);
   }
 
   Future<void> _handleClaimReward(String achievementId, int coins) async {
@@ -515,6 +522,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         profile: _profile,
         missions: _missions,
         onCompleteChallenge: _handleCompleteChallenge,
+        onFailChallenge: _handleFailChallenge,
       ),
       AchievementsTab(
         profile: _profile,
