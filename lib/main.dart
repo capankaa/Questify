@@ -31,6 +31,7 @@ class LevelUpKarierApp extends StatelessWidget {
         final clampedScale = mq.textScaler.clamp(
           minScaleFactor: 0.85,
           maxScaleFactor: 1.2,
+
         );
         return MediaQuery(
           data: mq.copyWith(textScaler: clampedScale),

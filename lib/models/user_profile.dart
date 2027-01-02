@@ -169,6 +169,7 @@ class UserProfile {
   final int leaderboardPoints;
   final List<int> unlockedCharacterIds;
   final List<String> completedChallengeIds;
+  final List<String> failedChallengeIds;
   final List<String> claimedAchievementIds;
 
   const UserProfile({
@@ -185,12 +186,15 @@ class UserProfile {
     this.leaderboardPoints = 0,
     this.unlockedCharacterIds = const [starterCharacterId],
     this.completedChallengeIds = const [],
+    this.failedChallengeIds = const [],
     this.claimedAchievementIds = const [],
   });
 
   bool isCharacterUnlocked(int id) => unlockedCharacterIds.contains(id);
 
   bool isChallengeCompleted(String id) => completedChallengeIds.contains(id);
+
+  bool isChallengeFailed(String id) => failedChallengeIds.contains(id);
 
   bool isAchievementClaimed(String id) => claimedAchievementIds.contains(id);
 
@@ -208,6 +212,7 @@ class UserProfile {
     int? leaderboardPoints,
     List<int>? unlockedCharacterIds,
     List<String>? completedChallengeIds,
+    List<String>? failedChallengeIds,
     List<String>? claimedAchievementIds,
   }) {
     return UserProfile(
@@ -225,6 +230,7 @@ class UserProfile {
       unlockedCharacterIds: unlockedCharacterIds ?? this.unlockedCharacterIds,
       completedChallengeIds:
           completedChallengeIds ?? this.completedChallengeIds,
+      failedChallengeIds: failedChallengeIds ?? this.failedChallengeIds,
       claimedAchievementIds:
           claimedAchievementIds ?? this.claimedAchievementIds,
     );
@@ -244,6 +250,7 @@ class UserProfile {
     'leaderboardPoints': leaderboardPoints,
     'unlockedCharacterIds': unlockedCharacterIds,
     'completedChallengeIds': completedChallengeIds,
+    'failedChallengeIds': failedChallengeIds,
     'claimedAchievementIds': claimedAchievementIds,
   };
 
@@ -273,6 +280,11 @@ class UserProfile {
         ? rawChallenges.whereType<String>().toSet().toList()
         : <String>[];
 
+    final rawFailedChallenges = json['failedChallengeIds'];
+    final failedChallenges = rawFailedChallenges is List
+        ? rawFailedChallenges.whereType<String>().toSet().toList()
+        : <String>[];
+
     final rawAchievements = json['claimedAchievementIds'];
     final claimedAchievements = rawAchievements is List
         ? rawAchievements.whereType<String>().toSet().toList()
@@ -294,6 +306,7 @@ class UserProfile {
       leaderboardPoints: json['leaderboardPoints'] as int? ?? 0,
       unlockedCharacterIds: unlocked,
       completedChallengeIds: completedChallenges,
+      failedChallengeIds: failedChallenges,
       claimedAchievementIds: claimedAchievements,
     );
   }
